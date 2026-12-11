@@ -59,8 +59,8 @@ td{padding:6px 4px;border-bottom:1px solid #26325c;text-align:center}td:nth-chil
 <div class="row"><label>試合時間（前半・後半それぞれ）</label><div class="seg" data-k="len"><button data-v="2">2分</button><button data-v="3" class="on">3分</button><button data-v="5">5分</button></div></div>
 <button class="big" id="start">スローオフ</button>
 <div class="help">
-<div><b>スマホ（横向きがおすすめ）</b>画面左をドラッグで移動。<br>シュート：長押しで溜めて離す<br>ジャンプ中にシュートでジャンプシュート<br>守備中：パス＝スティール、シュート長押し＝ホールド<br>切替：ボールに近い選手へ</div>
-<div><b>キーボード</b>矢印 / WASD：移動<br>Z / J：パス・スティール<br>X / K：シュート（長押し）<br>Space：ジャンプ　C / L：選手切替<br>P：一時停止<br>守備中：Z＝スティール、X長押し＝ホールド</div>
+<div><b>スマホ（横向きがおすすめ）</b>画面左をドラッグで移動。<br>シュート：長押しで溜めて離す<br>ジャンプ中にシュートでジャンプシュート<br>守備中：パスかシュートを長押し＝ホールド<br>切替：ボールに近い選手へ</div>
+<div><b>キーボード</b>矢印 / WASD：移動<br>Z / J：パス<br>X / K：シュート（長押し）<br>Space：ジャンプ　C / L：選手切替<br>P：一時停止<br>守備中：Z か X 長押し＝ホールド</div>
 <div><b>シュートのコツ</b>ボールを持って歩けるのは3歩まで（4歩目でオーバーステップ）。走れば3歩目から自動でドリブル。ドリブル後にボールを持つと再ドリブル不可。ゲージが多いほど速く高い弾道。溜めすぎるとバーの上へ。撃つ瞬間に上下へ倒すとコースを狙える（上＝奥ポスト側）。</div>
 <div><b>ルール</b>6mのゴールエリアにはGK以外入れない。サイドラインを割ると相手ボール。ゴール後はセンターからスローオフ。ボールを持ったままエリア内に着地するとラインクロス。ホールドを続けすぎるとファウル。後ろからのファウルはイエローカード、2回目（またはチーム4枚目）で20秒退場。守備はホールドが基本。攻撃を止めると笛が鳴り、フリースローで再開。攻撃に時間をかけすぎるとパッシブ警告（審判が手を挙げる）が出て、パス4本以内に打たないと相手ボール。決定的なチャンスを反則で止めると7mスロー（シューター目線で勝負）。</div>
 </div>
@@ -142,13 +142,13 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;try{document.hid
 const inp={mx:0,my:0,sprint:false,shoot:false,shootUp:false,pass:false,sw:false,jump:false};
 const keys=new Set();
 addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();keys.add(k);audio();
- if(k==='z'||k==='j')inp.pass=true;if(k==='x'||k==='k')inp.shoot=true;if(k==='c'||k==='l')inp.sw=true;if(k===' '||k==='i')inp.jump=true;if(k==='p'||k==='escape')togglePause();
+ if(k==='z'||k==='j'){inp.pass=true;inp.passHeld=true;}if(k==='x'||k==='k')inp.shoot=true;if(k==='c'||k==='l')inp.sw=true;if(k===' '||k==='i')inp.jump=true;if(k==='p'||k==='escape')togglePause();
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();});
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if((k==='x'||k==='k')&&inp.shoot){inp.shoot=false;inp.shootUp=true;}});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='z'||k==='j')inp.passHeld=false;if((k==='x'||k==='k')&&inp.shoot){inp.shoot=false;inp.shootUp=true;}});
 const ptrs=new Map();let stick=null;
 function btns(){const r=clamp(Math.min(W,H)*.085,30,52),bx=W-r*1.5-12,by=H-r*1.5-12;
  return[{n:'shoot',l:'シュート',x:bx,y:by,r:r*1.25,c:'#ff4b4b'},{n:'pass',l:'パス',x:bx-r*2.7,y:by+r*.35,r,c:'#2f7bff'},{n:'jump',l:'ジャンプ',x:bx+r*.15,y:by-r*2.55,r:r*.85,c:'#f08a1c'},{n:'sw',l:'切替',x:bx-r*2.55,y:by-r*1.95,r:r*.8,c:'#19a974'}];}
-function press(n,down){if(n==='shoot'){if(down)inp.shoot=true;else if(inp.shoot){inp.shoot=false;inp.shootUp=true;}}else if(n==='sprint')inp.sprint=down;else if(down)inp[n]=true;}
+function press(n,down){if(n==='pass')inp.passHeld=down;if(n==='shoot'){if(down)inp.shoot=true;else if(inp.shoot){inp.shoot=false;inp.shootUp=true;}}else if(n==='sprint')inp.sprint=down;else if(down)inp[n]=true;}
 cv.addEventListener('pointerdown',e=>{audio();if(e.pointerType==='touch')touchUI=true;if(state!=='play')return;e.preventDefault();
  const x=e.clientX,y=e.clientY;const b=touchUI&&btns().find(b=>Math.hypot(x-b.x,y-b.y)<b.r*1.15);
  if(b){ptrs.set(e.pointerId,{b:b.n});press(b.n,true);}else if(x<W*.55&&touchUI){stick={id:e.pointerId,ox:x,oy:y,x,y};ptrs.set(e.pointerId,{s:1});}
@@ -288,9 +288,9 @@ function update(dt){game.t+=dt;if(game.msgT>0)game.msgT-=dt;readStick();
   if(ball.owner===c){if(inp.pass){const t=pickPass(c);if(t)doPass(c,t,c.gk?16:14);}
    else if(inp.shoot&&game.restart<=.3){game.charging=true;game.charge=Math.min(1.05,game.charge+dt*1.1);}
    if(inp.shootUp&&game.charging&&ball.owner===c){if(c.gk){const q=field(0).reduce((a,b)=>((b.x-a.x)*(atkSide(0)?1:-1)>0?b:a));doPass(c,q,18);}else shoot(c,Math.min(1,game.charge),inp.my);game.charge=0;game.charging=false;}}
-  else{if(inp.pass)trySteal(c,.4);game.charge=0;game.charging=false;
-   const cr=ball.owner;if(inp.shoot&&!c.grab&&cr&&cr.team!==0&&!cr.gk&&game.restart<=0&&!game.ft&&dist(c,cr)<1.6&&c.z===0){c.grab=cr;c.grabT=0;c.grabMax=99;}
-   if(!inp.shoot)c.grab=null;}
+  else{game.charge=0;game.charging=false;
+   const cr=ball.owner;if((inp.shoot||inp.passHeld)&&!c.grab&&cr&&cr.team!==0&&!cr.gk&&game.restart<=0&&!game.ft&&dist(c,cr)<1.6&&c.z===0){c.grab=cr;c.grabT=0;c.grabMax=99;}
+   if(!inp.shoot&&!inp.passHeld)c.grab=null;}
   if(inp.jump&&c.z===0&&!grabbed(c)&&game.ft!==c){c.vz=4.2;c.vx*=1.1;c.vy*=1.1;}}
  inp.pass=inp.sw=inp.shootUp=inp.jump=false;
  /* chasers */
@@ -312,7 +312,7 @@ function update(dt){game.t+=dt;if(game.msgT>0)game.msgT-=dt;readStick();
   else if(ball.state==='pass'&&ball.target===p){moveTo(p,{x:ball.x,y:ball.y},RUN*.75,dt);}
   else if(chase[p.team]===p)moveTo(p,ball,RUN,dt);
   else{let t,v=RUN;if(pt===p.team)t=attackTarget(p);else if(p===presser){const g={x:goalX(defSide(p.team)),y:10};const dx=g.x-carrier.x,dy=g.y-carrier.y,l=Math.hypot(dx,dy)||1;t={x:carrier.x+dx/l*.95,y:carrier.y+dy/l*.95};pushOut(t,defSide(p.team),6.1);
-    if(dist(p,carrier)<1.3&&game.dead<=0){if(p.team===1&&rnd()<.03)trySteal(p,diff.steal*.6);if(!p.grab&&p.grabCd<=0&&game.restart<=0&&!game.ft&&rnd()<dt*(p.team===1?1.8+opt.diff*.7:1.4)){p.grab=carrier;p.grabT=0;p.grabMax=1+rnd()*.8;}}}else t=defendTarget(p);
+    if(dist(p,carrier)<1.3&&game.dead<=0){if(!p.grab&&p.grabCd<=0&&game.restart<=0&&!game.ft&&rnd()<dt*(p.team===1?1.8+opt.diff*.7:1.4)){p.grab=carrier;p.grabT=0;p.grabMax=1+rnd()*.8;}}}else t=defendTarget(p);
    if(game.ft)t=ftKeep(t,p);moveTo(p,t,v,dt);}
  }
  /* integrate */
@@ -440,7 +440,7 @@ function drawHUD(){const x=10,y=10,h=34;ctx.font='700 18px Oswald';ctx.textBasel
   else{ctx.fillStyle='rgba(255,255,255,.35)';ctx.font='13px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='left';ctx.fillText('ドラッグで移動',16,H-24);}
   const def=!(ball.owner&&ball.owner===game.ctrl);
   for(const b of btns()){const on=(b.n==='shoot'&&inp.shoot)||(b.n==='sprint'&&inp.sprint);ctx.globalAlpha=on?.95:.6;ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.stroke();
-   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font=`900 ${FS(Math.max(12,b.r*.36))}px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif`;ctx.fillText(game.pk?(game.pk.humanGK&&(b.n==='shoot'||b.n==='pass')?'セーブ':b.n==='shoot'?'シュート':b.n==='pass'?'—':b.l):def&&b.n==='pass'?'スティール':def&&b.n==='shoot'?'ホールド':b.l,b.x,b.y+1);}}}
+   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font=`900 ${FS(Math.max(12,b.r*.36))}px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif`;ctx.fillText(game.pk?(game.pk.humanGK&&(b.n==='shoot'||b.n==='pass')?'セーブ':b.n==='shoot'?'シュート':b.n==='pass'?'—':b.l):def&&b.n==='pass'?'ホールド':def&&b.n==='shoot'?'ホールド':b.l,b.x,b.y+1);}}}
 /* ---------- 7m throw (shooter's-eye camera) ---------- */
 const pkCrowd=[];for(let i=0;i<520;i++){const dx=6.5+rnd()*9;pkCrowd.push([dx,-18+rnd()*56,1.3+(dx-6.5)*.75+rnd()*.5,['#c33','#36c','#ddd','#fc3','#999','#e85','#6a6'][i%7]]);}
 function startPK(c,card,d){for(const q of players){q.grab=null;q.lean=0;q.z=0;q.vz=0;}game.ft=null;const s=atkSide(c.team),gx=goalX(s),e=s?1:-1,g=gkOf(1-c.team);
