@@ -266,7 +266,7 @@ function aiCarrier(p,dt){const s=atkSide(p.team),gx=goalX(s);
  if(game.ft===p){steer(p,0,0,dt);p.think-=dt;if(p.think<=0){p.think=.3;if(p.hold>1.6+rnd()){const q=bestPass(p);if(q)doPass(p,q);}}return;}
  if(p.airShot){if(p.z>0&&p.vz<1){p.airShot=false;shoot(p,.7,0);}return;}
  if(grabbed(p)&&p.hold>.8&&rnd()<dt*1.2){const q=bestPass(p);if(q){doPass(p,q);return;}}
- if(!p.gk){const t=attackTarget(p);const d=s?1:-1;t.x+=d*2;pushOut(t,s,6.2);moveTo(p,t,CARRY*(p.dribbling?.8:1),dt);}else steer(p,0,0,dt);
+ if(!p.gk){const t=attackTarget(p);const d=s?1:-1;t.x+=d*2;pushOut(t,s,6.2);t.x=clamp(t.x,.7,39.3);t.y=clamp(t.y,.7,19.3);moveTo(p,t,CARRY*(p.dribbling?.8:1),dt);}else steer(p,0,0,dt);
  p.think-=dt;if(p.think>0)return;p.think=.25;
  if(p.gk){if(p.hold>.9){const q=bestPass(p);if(q)doPass(p,q,16);}return;}
  const ad=seg(p.x,p.y,s).d;let lane=9;for(const o of field(1-p.team))if((o.x-p.x)*(gx-p.x)>0)lane=Math.min(lane,lineDist(p,{x:gx,y:10},o));
@@ -337,6 +337,10 @@ function netCollide(){const r=.12;for(const s of[0,1]){const gx=goalX(s),e=s?1:-
   if(ball.z>roof){ball.z=roof;if(ball.vz>0)ball.vz=-ball.vz*.2;ball.vx*=.5;}}
  else if(dep<1&&ball.z<GH){if(ball.y>GY1-.25&&ball.y<GY1){ball.y=GY1-.25;ball.vy=-Math.abs(ball.vy)*.2;ball.vx*=.3;}
   else if(ball.y<GY2+.25&&ball.y>GY2){ball.y=GY2+.25;ball.vy=Math.abs(ball.vy)*.2;ball.vx*=.3;}}}}
+function carryOut(p,oX){const t=p.team,x=p.x,y=p.y;ball.owner=null;ball.state='dead';ball.vx=ball.vy=ball.vz=0;game.dead=.7;sfx.whistle();
+ if(!oX){say('サイドラインアウト','',1);game.after=()=>throwIn(1-t,x,y);return;}
+ const s=x>20?1:0,def=teamOfSide(s);say('エンドラインアウト','',1);
+ if(t!==def)game.after=()=>goalThrow(def);else game.after=()=>throwIn(1-t,s?39.7:.3,y<10?0:20);}
 function updateBall(dt){if(ball.owner){const p=ball.owner,sp=Math.hypot(p.vx,p.vy),ch=p===game.ctrl&&game.charging;
  const stK=Math.floor(p.phase/Math.PI);
  if(ch||p.z>0){if(p.dribOn){p.dribUsed=true;p.steps=0;}p.dribOn=false;}else if(game.restart>0||game.ft===p)p.dribOn=false;
@@ -346,7 +350,10 @@ function updateBall(dt){if(ball.owner){const p=ball.owner,sp=Math.hypot(p.vx,p.v
  p.dribbling=!!p.dribOn;
  if(p.dribbling){const prev=(p.drib||0)%1;p.drib=(p.drib||0)+dt*(1.5+sp*.22);const ph=p.drib%1;if(prev<.5&&ph>=.5&&p.x>camX-25&&p.x<camX+25)sfx.drib();
   ball.x=p.x+p.fx*.45-p.fy*.12;ball.y=p.y+p.fy*.45+p.fx*.12;ball.z=.12+.85*Math.abs(Math.cos(ph*Math.PI));}
- else{p.drib=0;ball.x=p.x+p.fx*.35;ball.y=p.y+p.fy*.35;ball.z=(ch?2.05:1)+p.z;}return;}
+ else{p.drib=0;ball.x=p.x+p.fx*.35;ball.y=p.y+p.fy*.35;ball.z=(ch?2.05:1)+p.z;}
+ if(game.dead<=0&&game.restart<=0&&!game.pk&&game.ft!==p&&!p.gk&&p.z===0){const bo=p.dribbling&&ball.z<.3;
+  const oX=p.x<0||p.x>40||(bo&&(ball.x<0||ball.x>40)),oY=p.y<0||p.y>20||(bo&&(ball.y<0||ball.y>20));if(oX||oY)carryOut(p,oX);}
+ return;}
  if(ball.state==='pass'&&ball.target){const t=ball.target,dx=t.x-ball.x,dy=t.y-ball.y,d=Math.hypot(dx,dy),sp=Math.hypot(ball.vx,ball.vy);
   if(d>.4&&sp>1){const k=Math.min(1,dt*5);ball.vx+=(dx/d*sp-ball.vx)*k;ball.vy+=(dy/d*sp-ball.vy)*k;const tr=d/sp;if(tr>.06)ball.vz=(1.15-ball.z+.5*G*tr*tr)/tr;}}
  ball.px=ball.x;ball.py=ball.y;ball.pz=ball.z;ball.vz-=G*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.z+=ball.vz*dt;
