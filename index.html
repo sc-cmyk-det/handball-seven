@@ -174,7 +174,7 @@ const PASS_T=[15,15,15];
 function resetPassive(){if(game)game.pas={t:0,warn:false,left:4,hold:0};}
 function passiveFoul(){turnover('パッシブプレー','攻撃に時間をかけすぎ');}
 function turnover(label,why){const at=game.poss,dt=1-at;resetPassive();const tk=nearest(field(dt),ball)||gkOf(dt);if(!tk)return;
- const o={x:ball.x,y:ball.y};pushOut(o,defSide(dt),6.3);o.x=clamp(o.x,.5,39.5);o.y=clamp(o.y,.3,19.7);tk.x=o.x;tk.y=o.y;tk.vx=tk.vy=0;give(tk);game.ft=tk;
+ const o={x:ball.x,y:ball.y};pushOut(o,defSide(dt),6.3);o.x=clamp(o.x,.5,39.5);o.y=clamp(o.y,.3,19.7);tk.x=o.x;tk.y=o.y;tk.vx=tk.vy=0;give(tk);game.ft=tk;game.ftType='free';
  for(const p of players){if(p===tk||p.gk)continue;const t=ftKeep({x:p.x,y:p.y},p);p.x=t.x;p.y=t.y;}
  game.restart=1.2;say(label,why+' → '+NAMES[dt]+' ボール',1.8);sfx.whistle();}
 function passiveTick(dt){const pa=game.pas,at=game.poss,car=ball.owner;if(!pa||game.dead>0||game.restart>0||game.ft)return;
@@ -187,9 +187,9 @@ function nearest(list,o){let b=null,bd=1e9;for(const q of list){const d=dist(q,o
 function placeAll(withBall){for(const p of players){const s=defSide(p.team),gx=goalX(s),d=s?-1:1;
  if(p.gk){p.x=gx+d*1;p.y=10;}else{const ys=[2.5,6,9.2,10.8,14,17.5];p.x=gx+d*(p.team===withBall?15:11.5);p.y=ys[SLOT[p.role]];}p.vx=p.vy=p.z=p.vz=0;p.lean=0;}}
 function throwOff(t){placeAll(t);const c=players.find(p=>p.team===t&&p.role===3)||field(t)[0];const d=defSide(t)?-1:1;c.x=20-d*.3;c.y=10;
- if(t===1)game.ctrl=nearest(field(0),c);give(c);game.restart=1.4;sfx.whistle();}
+ if(t===1)game.ctrl=nearest(field(0),c);give(c);game.ft=c;game.ftType='throwoff';game.restart=1.4;sfx.whistle();}
 function goalThrow(t){say('ゴールキーパースロー',NAMES[t]+' ボール',1.1);const g=gkOf(t),s=defSide(t),d=s?-1:1;g.x=goalX(s)+d*2.5;g.y=10;give(g);game.restart=1;}
-function throwIn(t,x,y){x=clamp(x,.3,39.7);y=y<10?0.2:19.8;const tk=nearest(field(t),{x,y});tk.x=x;tk.y=y;tk.vx=tk.vy=0;give(tk);game.restart=1;say('スローイン',NAMES[t]+' ボール',1.1);}
+function throwIn(t,x,y){x=clamp(x,.3,39.7);y=y<10?0.2:19.8;const tk=nearest(field(t),{x,y});tk.x=x;tk.y=y;tk.vx=tk.vy=0;give(tk);game.ft=tk;game.ftType='throwin';game.restart=1;say('スローイン',NAMES[t]+' ボール',1.1);}
 
 /* ---------- targets ---------- */
 function attackTarget(p){const s=atkSide(p.team),gx=goalX(s),d=s?1:-1,by=ball.y;let tx,ty;
@@ -227,7 +227,7 @@ function trySteal(p,prob){const c=ball.owner;if(!c||p.grab||c.team===p.team||c.g
  else if(rnd()<(bh?.5:.22))foulFree(p,c,'ファウル');}
 const grabbed=p=>players.some(q=>q.grab===p);
 function ftKeep(t,p){const f=game.ft;if(!f||p===f)return t;const s=atkSide(f.team);
- if(p.team===f.team){if(!p.gk)pushOut(t,s,9.15);}else if(!p.gk){const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy);if(d<3.1){const ux=d>.01?dx/d:(s?1:-1),uy=d>.01?dy/d:0;t.x=f.x+ux*3.1;t.y=f.y+uy*3.1;}pushOut(t,s,6.05);}return t;}
+ if(p.team===f.team){if(!p.gk&&game.ftType==='free')pushOut(t,s,9.15);}else if(!p.gk){const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy);if(d<3.1){const ux=d>.01?dx/d:(s?1:-1),uy=d>.01?dy/d:0;t.x=f.x+ux*3.1;t.y=f.y+uy*3.1;}pushOut(t,s,6.05);}return t;}
 function isBehind(d,c){const gx=goalX(atkSide(c.team)),ax=gx-c.x,ay=10-c.y,bx=d.x-c.x,by=d.y-c.y;const la=Math.hypot(ax,ay)||1,lb=Math.hypot(bx,by)||1;return (ax*bx+ay*by)/(la*lb)<-.2;}
 function suspend(d){const i=players.indexOf(d);if(i<0)return;players.splice(i,1);d.out=20;d.grab=null;d.vx=d.vy=d.z=d.vz=0;bench.push(d);
  const k=bench.filter(b=>b.team===d.team).length;d.x=20+(defSide(d.team)===0?-1:1)*(2.2+k*.9);d.y=-1.7;game.susp[d.team]++;
@@ -240,7 +240,7 @@ function foulFree(d,c,label){for(const q of players)q.grab=null;const s=atkSide(
  let card='';if(isBehind(d,c)){label='後ろからのファウル';if(d.yellow||game.yellows[d.team]>=3){card='susp';suspend(d);}else{d.yellow=true;game.yellows[d.team]++;card='yellow';}}
  if(pk7){game.fouls[d.team]++;startPK(c,card,d);return;}
  const o={x:c.x,y:c.y};pushOut(o,s,9.05);o.y=clamp(o.y,.3,19.7);c.x=o.x;c.y=o.y;c.vx=c.vy=c.z=c.vz=0;const fl=Math.hypot(gx-c.x,10-c.y)||1;c.fx=(gx-c.x)/fl;c.fy=(10-c.y)/fl;
- game.ft=c;game.charge=0;game.charging=false;for(const p of players){if(p===c||p.gk)continue;p.vx=p.vy=0;const t=ftKeep({x:p.x,y:p.y},p);p.x=t.x;p.y=t.y;}
+ game.ft=c;game.ftType='free';game.charge=0;game.charging=false;for(const p of players){if(p===c||p.gk)continue;p.vx=p.vy=0;const t=ftKeep({x:p.x,y:p.y},p);p.x=t.x;p.y=t.y;}
  game.restart=card?2:1.1;game.fouls[d.team]++;say(label,card==='yellow'?'#'+d.num+' イエローカード（'+ABBR[d.team]+'）':card==='susp'?'#'+d.num+' 20秒退場（'+ABBR[d.team]+'）':NAMES[c.team]+' ボールで再開',card?2.2:1.2);sfx.whistle();game.card=card;if(card)resetPassive();}
 function frontDef(o,excl){const gx=goalX(defSide(0)),od=Math.abs(gx-o.x);let b=null,bs=1e9;for(const q of field(0)){if(q===excl)continue;const d=dist(q,o),inF=Math.abs(gx-q.x)<od+.2;const sc=d+(inF?0:3.2);if(sc<bs){bs=sc;b=q;}}return b;}
 function switchCtrl(){const t=ball.owner||ball;const n=frontDef(t,game.ctrl);if(n)game.ctrl=n;}
@@ -418,7 +418,7 @@ function drawPlayer(p){const[sx,sy,f]=P(p.x,p.y,0),s=S*f,c=COL[p.team],base=sy-p
 function drawBench(){for(const b of bench){const[x,y,f]=P(b.x,b.y,2.2);ctx.font=`700 ${FS(Math.max(11,S*f*.3))}px Oswald`;ctx.textAlign='center';ctx.fillStyle='rgba(120,0,0,.85)';const t=Math.ceil(b.out)+'s';const w=ctx.measureText(t).width+10;ctx.fillRect(x-w/2,y-9,w,18);ctx.fillStyle='#fff';ctx.fillText(t,x,y+1);}
  if(!bench.length)return;ctx.font='700 13px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='left';let yy=56;for(const b of bench){ctx.fillStyle='rgba(120,0,0,.85)';ctx.fillRect(10,yy-10,150,20);ctx.fillStyle='#fff';ctx.fillText(ABBR[b.team]+' #'+b.num+' 退場 '+Math.ceil(b.out)+'秒',16,yy+1);yy+=23;}}
 function drawFT(){const f=game.ft;if(!f)return;const[x,y,k]=P(f.x,f.y,0);ctx.strokeStyle='rgba(255,210,63,.8)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(x,y,3*S*k,3*S*k*DEPTH,0,0,7);ctx.stroke();ctx.setLineDash([]);
- if(f===game.ctrl){ctx.font='700 15px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.7)';const t='フリースロー：パスかシュートで再開';ctx.strokeText(t,W/2,H*.2+40);ctx.fillStyle='#ffd23f';ctx.fillText(t,W/2,H*.2+40);}}
+ if(f===game.ctrl){ctx.font='700 15px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.7)';const t=game.ftType==='throwin'?'スローイン：その場からパスで再開':game.ftType==='throwoff'?'スローオフ：その場からパスで再開':'フリースロー：パスかシュートで再開';ctx.strokeText(t,W/2,H*.2+40);ctx.fillStyle='#ffd23f';ctx.fillText(t,W/2,H*.2+40);}}
 function drawGrab(){for(const p of players){if(!p.grab)continue;const[x,y,f]=P(p.grab.x,p.grab.y,2.3);ctx.font=`900 ${FS(Math.max(12,S*f*.34))}px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.7)';const t=p.team===0?'ホールド':'ホールドされた!';ctx.strokeText(t,x,y);ctx.fillStyle=p.team===0?'#ffd23f':'#ff8080';ctx.fillText(t,x,y);}}
 function drawBall(){const[gx,gy,f]=P(ball.x,ball.y,0),[bx,by]=P(ball.x,ball.y,ball.z),r=Math.max(3,.15*S*f);
  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(gx,gy,r,r*.4,0,0,7);ctx.fill();
