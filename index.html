@@ -86,7 +86,7 @@ const opt={diff:1,len:3};let diff=DIFF[1];
 let players=[],bench=[],ball=null,game=null,state='menu',touchUI=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const crowd=[];for(let i=0;i<420;i++)crowd.push([Math.random()*48-4,Math.random(),['#c33','#36c','#ddd','#fc3','#999','#e85'][i%6]]);
 
-function resize(){DPR=Math.min(touchUI?1.5:2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);if(H>W*1.1){S=W/12;DEPTH=.85;}else{DEPTH=.55;S=Math.min(W/29,(H*.78)/(11+3.6)*1.45);}TOP=H*.56;camY=clampCamY(camY);}
+function resize(){DPR=Math.min(touchUI?1.5:2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);if(H>W*1.1){S=W/16.5;DEPTH=.85;}else{DEPTH=.55;S=Math.min(W/29,(H*.78)/(11+3.6)*1.45);}TOP=H*.56;camY=clampCamY(camY);}
 addEventListener('resize',resize);resize();
 const F=y=>0.84+0.16*(y/20);
 function clampCamY(v){const a=-5.5+TOP/(S*DEPTH),b=21.5-(H-TOP)/(S*DEPTH);return a>b?(a+b)/2:Math.max(a,Math.min(b,v));}
