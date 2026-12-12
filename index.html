@@ -112,9 +112,15 @@ function osc(c,d0,f,t,d,type,v,f2,lp){const o=c.createOscillator(),g=c.createGai
  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);if(lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;o.connect(fl);fl.connect(g);}else o.connect(g);g.connect(d0);o.start(t);o.stop(t+d+.02);}
 function nz(c,d0,t,d,v,ft,fq){if(!c._nb){c._nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const a=c._nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}
  const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=c._nb;fl.type=ft;fl.frequency.value=fq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(fl);fl.connect(g);g.connect(d0);s.start(t);s.stop(t+d+.02);}
+function refWhistle(c,o,t0,dur){const env=c.createGain(),bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=3000;bp.Q.value=1.2;env.connect(bp);bp.connect(o);
+ env.gain.setValueAtTime(0,t0);env.gain.linearRampToValueAtTime(.3,t0+.018);env.gain.setValueAtTime(.3,t0+dur-.07);env.gain.linearRampToValueAtTime(0,t0+dur);
+ const am=c.createGain();am.gain.value=1;am.connect(env);const lfo=c.createOscillator(),ld=c.createGain();lfo.type='sine';lfo.frequency.setValueAtTime(34,t0);lfo.frequency.linearRampToValueAtTime(29,t0+dur);ld.gain.value=.45;lfo.connect(ld);ld.connect(am.gain);lfo.start(t0);lfo.stop(t0+dur+.02);
+ for(const[f,v,ty]of[[2780,.55,'sine'],[3120,.45,'sine'],[2780*2,.08,'triangle']]){const os=c.createOscillator(),g=c.createGain();os.type=ty;os.frequency.setValueAtTime(f*.93,t0);os.frequency.exponentialRampToValueAtTime(f,t0+.035);os.frequency.setValueAtTime(f,t0+dur-.06);os.frequency.exponentialRampToValueAtTime(f*.97,t0+dur);g.gain.value=v;os.connect(g);g.connect(am);os.start(t0);os.stop(t0+dur+.02);}
+ if(!c._nb){c._nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const a=c._nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}
+ const ns=c.createBufferSource(),nf=c.createBiquadFilter(),ng=c.createGain();ns.buffer=c._nb;nf.type='bandpass';nf.frequency.value=2900;nf.Q.value=6;ng.gain.value=.5;ns.connect(nf);nf.connect(ng);ng.connect(am);ns.start(t0);ns.stop(t0+dur+.02);}
 const SFX={pass:[.12,(c,o)=>osc(c,o,210,0,.07,'triangle',.22,120)],
  shot:[.2,(c,o)=>{nz(c,o,0,.14,.5,'bandpass',900);osc(c,o,140,0,.12,'square',.08,60)}],
- whistle:[.8,(c,o)=>{osc(c,o,2900,0,.28,'square',.05,2700);osc(c,o,2900,.3,.4,'square',.05,2600)}],
+ whistle:[.62,(c,o)=>refWhistle(c,o,0,.5)],
  goal:[1.9,(c,o)=>{nz(c,o,0,1.8,.35,'bandpass',1100);osc(c,o,523,0,.15,'triangle',.15);osc(c,o,659,.14,.15,'triangle',.15);osc(c,o,784,.28,.35,'triangle',.15)}],
  drib:[.09,(c,o)=>{nz(c,o,0,.05,.12,'bandpass',250);osc(c,o,95,0,.06,'sine',.12,60)}],
  save:[.65,(c,o)=>{osc(c,o,320,0,.1,'square',.1,180);nz(c,o,0,.6,.2,'bandpass',700)}],
