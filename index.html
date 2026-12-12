@@ -200,7 +200,7 @@ function nearest(list,o){let b=null,bd=1e9;for(const q of list){const d=dist(q,o
 function placeAll(withBall){for(const p of players){const s=defSide(p.team),gx=goalX(s),d=s?-1:1;
  if(p.gk){p.x=gx+d*1;p.y=10;}else{const ys=[2.5,6,9.2,10.8,14,17.5];p.x=gx+d*(p.team===withBall?15:11.5);p.y=ys[SLOT[p.role]];}p.vx=p.vy=p.z=p.vz=0;p.lean=0;}}
 function throwOff(t){placeAll(t);const c=players.find(p=>p.team===t&&p.role===3)||field(t)[0];const d=defSide(t)?-1:1;c.x=20-d*.3;c.y=10;
- if(t===1)game.ctrl=nearest(field(0),c);give(c);game.ft=c;game.ftType='throwoff';game.restart=1.4;sfx.whistle();}
+ if(t===1)game.ctrl=nearest(field(0),c);give(c);game.ft=c;game.ftType='throwoff';game.restart=1.8;}
 function goalThrow(t){say('ゴールキーパースロー',NAMES[t]+' ボール',1.1);const g=gkOf(t),s=defSide(t),d=s?-1:1;g.x=goalX(s)+d*2.5;g.y=10;give(g);game.restart=1;}
 function throwIn(t,x,y){x=clamp(x,.3,39.7);y=y<10?0.2:19.8;const tk=nearest(field(t),{x,y});tk.x=x;tk.y=y;tk.vx=tk.vy=0;give(tk);game.ft=tk;game.ftType='throwin';game.restart=1;say('スローイン',NAMES[t]+' ボール',1.1);}
 
@@ -290,7 +290,7 @@ function update(dt){game.t+=dt;updFx(dt);if(game.msgT>0)game.msgT-=dt;readStick(
  if(game.pk){pkUpdate(dt);inp.pass=inp.sw=inp.shootUp=inp.jump=false;return;}
  for(const p of players){p.noCatch=Math.max(0,p.noCatch-dt);p.stealCd=Math.max(0,p.stealCd-dt);if(ball.owner===p)p.hold+=dt;}
  if(game.dead>0){game.dead-=dt;if(game.dead<=0){game.dead=0;const f=game.after;game.after=null;try{f&&f();}catch(e){console.error(e);showErr(e);try{throwOff(game.poss===1?1:0);}catch(_){}}}}
- else if(game.restart>0)game.restart-=dt;
+ else if(game.restart>0){game.restart-=dt;if(game.restart<=0&&game.ftType==='throwoff'&&game.ft){sfx.whistle();say('ピッ！','スローオフ',.8);}}
  runClock(dt);
  passiveTick(dt);
  game.swCd=Math.max(0,(game.swCd||0)-dt);
@@ -335,6 +335,7 @@ function update(dt){game.t+=dt;updFx(dt);if(game.msgT>0)game.msgT-=dt;readStick(
   if(air&&p.z===0&&!p.gk&&ball.owner===p&&game.dead<=0){p.steps=(p.steps||0)+1;for(const s of[0,1])if(seg(p.x,p.y,s).d<6){const df=teamOfSide(s);say('ラインクロス','エリア内に着地',1.2);sfx.whistle();game.dead=.8;ball.owner=null;ball.state='dead';game.after=()=>goalThrow(df);}}
   const sp=Math.hypot(p.vx,p.vy);p.phase+=sp*dt*2.6;if(sp>.5){p.fx=p.vx/sp;p.fy=p.vy/sp;}else if(!ball.owner||ball.owner!==p){const dx=ball.x-p.x,dy=ball.y-p.y,l=Math.hypot(dx,dy)||1;p.fx=dx/l;p.fy=dy/l;}
   if(game.ft&&p===game.ctrl&&p.team!==game.ft.team){const t=ftKeep({x:p.x,y:p.y},p);p.x=t.x;p.y=t.y;}
+  if(game.ftType==='throwoff'&&game.ft&&game.restart>0&&p.team===game.ft.team&&p!==game.ft){if(defSide(p.team)===0){if(p.x>19.7){p.x=19.7;if(p.vx>0)p.vx=0;}}else if(p.x<20.3){p.x=20.3;if(p.vx<0)p.vx=0;}}
   if(p.gk)pullIn(p,defSide(p.team),5.6);else if(p.z===0){pushOut(p,0,6.02);pushOut(p,1,6.02);}
   p.x=clamp(p.x,-1,41);p.y=clamp(p.y,-.8,20.8);if(!p.gk)p.lean*=.9;}
  for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<.55&&d>1e-4){const k=(.55-d)/2/d;const wa=ball.owner===a?.3:1,wb=ball.owner===b?.3:1;a.x-=dx*k*wa;a.y-=dy*k*wa;b.x+=dx*k*wb;b.y+=dy*k*wb;}}
