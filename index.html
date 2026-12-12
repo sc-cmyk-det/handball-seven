@@ -246,7 +246,11 @@ function trySteal(p,prob){const c=ball.owner;if(!c||p.grab||c.team===p.team||c.g
  else if(rnd()<(bh?.5:.22))foulFree(p,c,'ファウル');}
 const grabbed=p=>players.some(q=>q.grab===p);
 function ftKeep(t,p){const f=game.ft;if(!f||p===f)return t;const s=atkSide(f.team);
- if(p.team===f.team){if(!p.gk&&game.ftType==='free')pushOut(t,s,9.15);}else if(!p.gk){const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy);if(d<3.1){const ux=d>.01?dx/d:(s?1:-1),uy=d>.01?dy/d:0;t.x=f.x+ux*3.1;t.y=f.y+uy*3.1;}pushOut(t,s,6.05);}return t;}
+ if(p.team===f.team){if(!p.gk&&game.ftType==='free')pushOut(t,s,9.15);return t;}if(p.gk)return t;
+ const ok=(x,y)=>Math.hypot(x-f.x,y-f.y)>=3.05&&seg(x,y,s).d>=6.02&&x>=.2&&x<=39.8&&y>=.2&&y<=19.8;
+ const o={x:t.x,y:t.y};pushOut(o,s,6.05);if(ok(o.x,o.y))return o;
+ let best=null,bd=1e9;for(const r of[3.15,3.6,4.3,5.2,6.5]){for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=f.x+Math.cos(a)*r,y=f.y+Math.sin(a)*r;if(!ok(x,y))continue;const d=Math.hypot(x-t.x,y-t.y);if(d<bd){bd=d;best={x,y};}}if(best)break;}
+ return best||o;}
 function isBehind(d,c){const gx=goalX(atkSide(c.team)),ax=gx-c.x,ay=10-c.y,bx=d.x-c.x,by=d.y-c.y;const la=Math.hypot(ax,ay)||1,lb=Math.hypot(bx,by)||1;return (ax*bx+ay*by)/(la*lb)<-.2;}
 function suspend(d){const i=players.indexOf(d);if(i<0)return;players.splice(i,1);d.out=20;d.grab=null;d.vx=d.vy=d.z=d.vz=0;bench.push(d);
  const k=bench.filter(b=>b.team===d.team).length;d.x=20+(defSide(d.team)===0?-1:1)*(2.2+k*.9);d.y=-1.7;game.susp[d.team]++;
