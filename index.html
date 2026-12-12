@@ -77,7 +77,7 @@ const cv=document.getElementById('c');let ctx=cv.getContext('2d');const realCtx=
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h);};
 const bgC=document.createElement('canvas');const bctx=bgC.getContext('2d');let bgKey='';
 let W=0,H=0,S=30,TOP=0,camX=20,camY=10,DPR=1;
-const G=9.8,GY1=8.5,GY2=11.5,GH=2,DEPTH=0.55;
+const G=9.8,GY1=8.5,GY2=11.5,GH=2;let DEPTH=0.55;
 const NAMES=['BLUE STARS','RED WOLVES'],ABBR=['BLU','RED'];
 const COL=[{shirt:'#2f7bff',dark:'#1446b8',shorts:'#0c2a6b',gk:'#16b874'},{shirt:'#e5343a',dark:'#8f1519',shorts:'#1c1c1c',gk:'#ff9a17'}];
 const NUMS=[1,3,9,10,11,7,6],SLOT={1:0,2:1,3:2,6:3,4:4,5:5};
@@ -86,7 +86,7 @@ const opt={diff:1,len:3};let diff=DIFF[1];
 let players=[],bench=[],ball=null,game=null,state='menu',touchUI=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const crowd=[];for(let i=0;i<420;i++)crowd.push([Math.random()*48-4,Math.random(),['#c33','#36c','#ddd','#fc3','#999','#e85'][i%6]]);
 
-function resize(){DPR=Math.min(touchUI?1.5:2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);S=Math.min(W/29,(H*.78)/(11+3.6)*1.45);TOP=H*.56;camY=clampCamY(camY);}
+function resize(){DPR=Math.min(touchUI?1.5:2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);if(H>W*1.1){S=W/12;DEPTH=.85;}else{DEPTH=.55;S=Math.min(W/29,(H*.78)/(11+3.6)*1.45);}TOP=H*.56;camY=clampCamY(camY);}
 addEventListener('resize',resize);resize();
 const F=y=>0.84+0.16*(y/20);
 function clampCamY(v){const a=-5.5+TOP/(S*DEPTH),b=21.5-(H-TOP)/(S*DEPTH);return a>b?(a+b)/2:Math.max(a,Math.min(b,v));}
@@ -409,7 +409,7 @@ function endHalf(){game.clock=0;game.ft=null;game.restart=0;sfx.whistle();if(gam
 function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1],p[2]||0);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();}}
 function areaPts(s,r){const gx=goalX(s),d=s?-1:1,pts=[];for(let i=0;i<=12;i++){const a=-Math.PI/2+i/12*Math.PI/2;pts.push([gx+d*Math.cos(a)*r,GY1+Math.sin(a)*r]);}for(let i=0;i<=12;i++){const a=i/12*Math.PI/2;pts.push([gx+d*Math.cos(a)*r,GY2+Math.sin(a)*r]);}return pts;}
 let skyC=null,standsC=null,vigC=null,staticKey='';
-function buildStatic(){const key=W+'x'+H+'x'+DPR+'x'+S;if(key===staticKey&&skyC)return;staticKey=key;
+function buildStatic(){const key=W+'x'+H+'x'+DPR+'x'+S+'x'+DEPTH;if(key===staticKey&&skyC)return;staticKey=key;
  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*DPR));c.height=Math.max(1,Math.round(h*DPR));const x=c.getContext('2d');x.setTransform(DPR,0,0,DPR,0,0);return[c,x];};
  let x;[skyC,x]=mk(W,H);const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#03050c');g.addColorStop(.45,'#0c1430');g.addColorStop(1,'#141d3d');x.fillStyle=g;x.fillRect(0,0,W,H);
  for(let i=0;i<5;i++){const lx=W*(.1+i*.2),ly=-H*.05,r=x.createRadialGradient(lx,ly,0,lx,ly,H*.6);r.addColorStop(0,'rgba(190,215,255,.2)');r.addColorStop(1,'rgba(190,215,255,0)');x.fillStyle=r;x.fillRect(0,0,W,H*.7);}
@@ -508,7 +508,7 @@ function drawPlayer(p){const[sx,sy,f]=P(p.x,p.y,0),s=S*f,K=KIT[p.team],base=sy-p
 function drawBench(){for(const b of bench){const[x,y,f]=P(b.x,b.y,2.2);ctx.font=`700 ${FS(Math.max(11,S*f*.3))}px Oswald`;ctx.textAlign='center';ctx.fillStyle='rgba(120,0,0,.85)';const t=Math.ceil(b.out)+'s';const w=ctx.measureText(t).width+10;ctx.fillRect(x-w/2,y-9,w,18);ctx.fillStyle='#fff';ctx.fillText(t,x,y+1);}
  if(!bench.length)return;ctx.font='700 13px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='left';let yy=56;for(const b of bench){ctx.fillStyle='rgba(120,0,0,.85)';ctx.fillRect(10,yy-10,150,20);ctx.fillStyle='#fff';ctx.fillText(ABBR[b.team]+' #'+b.num+' 退場 '+Math.ceil(b.out)+'秒',16,yy+1);yy+=23;}}
 function drawFT(){const f=game.ft;if(!f||game.dead>0)return;const[x,y,k]=P(f.x,f.y,0);ctx.strokeStyle='rgba(255,210,63,.8)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(x,y,3*S*k,3*S*k*DEPTH,0,0,7);ctx.stroke();ctx.setLineDash([]);
- if(f===game.ctrl){ctx.font='700 15px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.7)';const t=game.ftType==='throwin'?'スローイン：その場からパスで再開':game.ftType==='throwoff'?'スローオフ：その場からパスで再開':'フリースロー：パスかシュートで再開';const hy2=H-Math.min(W*.2,160)/2-34;ctx.strokeText(t,W/2,hy2);ctx.fillStyle='#ffd23f';ctx.fillText(t,W/2,hy2);}}
+ if(f===game.ctrl){ctx.font='700 15px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.7)';const t=game.ftType==='throwin'?'スローイン：その場からパスで再開':game.ftType==='throwoff'?'スローオフ：その場からパスで再開':'フリースロー：パスかシュートで再開';const hy2=H>W*1.1?H*.5+Math.min(W,H)*.02-H*.22:H-Math.min(W*.2,160)/2-34;ctx.strokeText(t,W/2,hy2);ctx.fillStyle='#ffd23f';ctx.fillText(t,W/2,hy2);}}
 function drawGrabArms(){for(const p of players){const gr=p.grab;if(!gr||p._s===undefined||gr._s===undefined)continue;const K=KIT[p.team],shirt=p.gk?K.gk:K.shirt,skin=SKIN[(p.role+p.team*2)%4],s=p._s,ts=gr._s;
  const pivX=p._sx,pivY=p._base-.8*s,rot=(x,y)=>{const c=Math.cos(p._vl),sn=Math.sin(p._vl);return[pivX+x*c-y*sn,pivY+x*sn+y*c];};
  const tx=gr._sx+Math.sin(gr._vl||0)*.5*ts,ty=gr._base-1.22*ts,side=tx>=pivX?1:-1;ctx.lineCap='round';
@@ -542,10 +542,10 @@ function drawHUD(){const x=10,y=10,h=36,tw=58,sw=74,cw=96,W0=tw*2+sw+cw;ctx.text
  ctx.font='700 22px Oswald';ctx.fillStyle='#ffd23f';ctx.fillText(game.score[0]+'  -  '+game.score[1],x+tw+sw/2,y+h/2+1);
  ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(x+tw*2+sw,y,cw,h);ctx.font='700 13px Oswald';ctx.fillStyle=game.tmo>0?'#ff5a5a':'#9fb0d8';ctx.fillText(game.tmo>0?'T.O.':game.half===1?'1ST':'2ND',x+tw*2+sw+22,y+h/2+1);ctx.font='700 19px Oswald';ctx.fillStyle='#fff';ctx.fillText(mmss(game.clock),x+tw*2+sw+cw/2+12,y+h/2+1);
  ctx.restore();ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x+.5,y+.5,W0-1,h-1,8);ctx.stroke();
- const pa=game.pas;if(pa&&pa.warn&&!game.pk){const bl=Math.sin(game.t*8)>0,bx=W/2,by=64;ctx.fillStyle=bl?'#ffd23f':'#e0a800';ctx.beginPath();ctx.roundRect(bx-112,by-15,224,30,8);ctx.fill();
+ const pa=game.pas;if(pa&&pa.warn&&!game.pk){const bl=Math.sin(game.t*8)>0,bx=W/2,by=H>W*1.1?62+Math.min(W*.42,180)/2+30:64;ctx.fillStyle=bl?'#ffd23f':'#e0a800';ctx.beginPath();ctx.roundRect(bx-112,by-15,224,30,8);ctx.fill();
   ctx.strokeStyle='#1a1300';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(bx-96,by+9);ctx.lineTo(bx-96,by-9);ctx.moveTo(bx-96,by-2);ctx.lineTo(bx-88,by-11);ctx.stroke();
   ctx.fillStyle='#1a1300';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 14px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.fillText(ABBR[game.poss]+' パッシブ警告　残りパス '+Math.max(0,pa.left),bx+8,by+1);}
- if(!game.pk){const mw=Math.min(W*.2,160),mh=mw/2,mx=W/2-mw/2,my=H-mh-10;ctx.fillStyle='rgba(5,10,25,.55)';ctx.beginPath();ctx.roundRect(mx-5,my-5,mw+10,mh+10,6);ctx.fill();ctx.fillStyle='rgba(35,88,184,.55)';ctx.fillRect(mx,my,mw,mh);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.strokeRect(mx,my,mw,mh);ctx.beginPath();ctx.moveTo(mx+mw/2,my);ctx.lineTo(mx+mw/2,my+mh);ctx.stroke();
+ if(!game.pk){const port=H>W*1.1,mw=port?Math.min(W*.42,180):Math.min(W*.2,160),mh=mw/2,mx=port?W-mw-14:W/2-mw/2,my=port?62:H-mh-10;ctx.fillStyle='rgba(5,10,25,.55)';ctx.beginPath();ctx.roundRect(mx-5,my-5,mw+10,mh+10,6);ctx.fill();ctx.fillStyle='rgba(35,88,184,.55)';ctx.fillRect(mx,my,mw,mh);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.strokeRect(mx,my,mw,mh);ctx.beginPath();ctx.moveTo(mx+mw/2,my);ctx.lineTo(mx+mw/2,my+mh);ctx.stroke();
  for(const sd of[0,1]){const gx=mx+(sd?mw:0),rr=6/40*mw;ctx.beginPath();ctx.ellipse(gx,my+mh/2,rr,rr*1.05+mh*.075,0,sd?Math.PI/2:-Math.PI/2,sd?Math.PI*1.5:Math.PI/2);ctx.stroke();}
  for(const p of players){ctx.fillStyle=p===game.ctrl?'#ffd23f':p.gk?KIT[p.team].gk:KIT[p.team].shirt;ctx.beginPath();ctx.arc(mx+p.x/40*mw,my+p.y/20*mh,p===game.ctrl?4:3,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.stroke();}
  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+ball.x/40*mw,my+clamp(ball.y,0,20)/20*mh,2.2,0,7);ctx.fill();}
