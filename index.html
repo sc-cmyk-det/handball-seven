@@ -269,9 +269,10 @@ function inCourt(t,m=.35){t.x=clamp(t.x,m,40-m);t.y=clamp(t.y,m,20-m);return t;}
 function keepOut(t,s,r){pushOut(t,s,r);inCourt(t);const q=seg(t.x,t.y,s);if(q.d<r){const dy=Math.abs(q.dy),dx=Math.sqrt(Math.max(0,r*r-dy*dy))+.05;t.x=goalX(s)+(s?-dx:dx);}return t;}
 function ftKeep(t,p){const f=game.ft;if(!f||p===f)return t;const s=atkSide(f.team);
  if(p.team===f.team){if(!p.gk&&game.ftType==='free')keepOut(t,s,9.15);return inCourt(t);}if(p.gk)return t;
- const ok=(x,y)=>Math.hypot(x-f.x,y-f.y)>=3.05&&seg(x,y,s).d>=6.02&&x>=.2&&x<=39.8&&y>=.2&&y<=19.8;
+ const ok=(x,y)=>{const ad=seg(x,y,s).d;return (Math.hypot(x-f.x,y-f.y)>=3.05||(game.ftType==='free'&&ad<=6.6))&&ad>=6.02&&x>=.2&&x<=39.8&&y>=.2&&y<=19.8;};
  const o={x:t.x,y:t.y};pushOut(o,s,6.05);if(ok(o.x,o.y))return o;
- let best=null,bd=1e9;for(const r of[3.15,3.6,4.3,5.2,6.5]){for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=f.x+Math.cos(a)*r,y=f.y+Math.sin(a)*r;if(!ok(x,y))continue;const d=Math.hypot(x-t.x,y-t.y);if(d<bd){bd=d;best={x,y};}}if(best)break;}
+ let best=null,bd=1e9;if(game.ftType==='free'){const q=seg(o.x,o.y,s);if(q.d>.01){const k=6.3/q.d,cd={x:q.cx+q.dx*k,y:q.cy+q.dy*k};if(ok(cd.x,cd.y)){best=cd;bd=Math.hypot(cd.x-t.x,cd.y-t.y)*.8;}}}
+ for(const r of[3.15,3.6,4.3,5.2,6.5]){for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=f.x+Math.cos(a)*r,y=f.y+Math.sin(a)*r;if(!ok(x,y))continue;const d=Math.hypot(x-t.x,y-t.y);if(d<bd){bd=d;best={x,y};}}if(best)break;}
  return best||o;}
 function isBehind(d,c){const gx=goalX(atkSide(c.team)),ax=gx-c.x,ay=10-c.y,bx=d.x-c.x,by=d.y-c.y;const la=Math.hypot(ax,ay)||1,lb=Math.hypot(bx,by)||1;return (ax*bx+ay*by)/(la*lb)<-.2;}
 function suspend(d){const i=players.indexOf(d);if(i<0)return;players.splice(i,1);d.out=20;d.grab=null;d.vx=d.vy=d.z=d.vz=0;bench.push(d);
@@ -284,7 +285,7 @@ function clearChance(c){if(c.gk)return false;const s=atkSide(c.team),gx=goalX(s)
 function foulFree(d,c,label){for(const q of players)q.grab=null;const s=atkSide(c.team),gx=goalX(s);const pk7=clearChance(c);
  let card='';if(isBehind(d,c)){label='後ろからのファウル';if(d.yellow||game.yellows[d.team]>=3){card='susp';suspend(d);}else{d.yellow=true;game.yellows[d.team]++;card='yellow';}}
  if(pk7){game.fouls[d.team]++;startPK(c,card,d);return;}
- const o={x:c.x,y:c.y};pushOut(o,s,9.05);o.y=clamp(o.y,.3,19.7);c.x=o.x;c.y=o.y;c.vx=c.vy=c.z=c.vz=0;const fl=Math.hypot(gx-c.x,10-c.y)||1;c.fx=(gx-c.x)/fl;c.fy=(10-c.y)/fl;
+ const o={x:c.x,y:c.y};keepOut(o,s,9.05);inCourt(o,.3);c.x=o.x;c.y=o.y;c.vx=c.vy=c.z=c.vz=0;const fl=Math.hypot(gx-c.x,10-c.y)||1;c.fx=(gx-c.x)/fl;c.fy=(10-c.y)/fl;
  game.ft=c;game.ftType='free';game.charge=0;game.charging=false;for(const p of players){if(p===c||p.gk)continue;p.vx=p.vy=0;const t=ftKeep({x:p.x,y:p.y},p);p.x=t.x;p.y=t.y;}
  game.restart=card?2:1.1;if(card)game.tmo=3;game.fouls[d.team]++;say(label,card==='yellow'?d.num+' '+d.name+' イエローカード（'+ABBR[d.team]+'）':card==='susp'?d.num+' '+d.name+' 20秒退場（'+ABBR[d.team]+'）':NAMES[c.team]+' ボールで再開',card?2.2:1.2);sfx.whistle();game.card=card;if(card)resetPassive();}
 function frontDef(o,excl){const gx=goalX(defSide(0)),od=Math.abs(gx-o.x);let b=null,bs=1e9;for(const q of field(0)){if(q===excl)continue;const d=dist(q,o),inF=Math.abs(gx-q.x)<od+.2;const sc=d+(inF?0:3.2);if(sc<bs){bs=sc;b=q;}}return b;}
