@@ -353,6 +353,7 @@ function update(dt){game.t+=dt;updFx(dt);if(game.msgT>0)game.msgT-=dt;readStick(
   p.x=clamp(p.x,-1,41);p.y=clamp(p.y,-.8,20.8);if(!p.gk)p.lean*=.9;}
  for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<.55&&d>1e-4){const k=(.55-d)/2/d;const wa=ball.owner===a?.3:1,wb=ball.owner===b?.3:1;a.x-=dx*k*wa;a.y-=dy*k*wa;b.x+=dx*k*wb;b.y+=dy*k*wb;}}
  updateBall(dt);
+ contactCheck();
  if(!ball.owner&&game.dead<=0&&ball.state!=='pass'&&ball.state!=='dead'&&ball.z<.25&&Math.hypot(ball.vx,ball.vy)<.3){game.still+=dt;if(game.still>2.5){game.still=0;let ar=-1;for(const s of[0,1])if(seg(ball.x,ball.y,s).d<6)ar=s;const q=ar>=0?players.find(p=>p.gk&&defSide(p.team)===ar):nearest(players.filter(p=>!p.gk),ball);if(q){q.x=ball.x;q.y=ball.y;give(q);}}}else game.still=0;
  const vh=W/(2*S*.84);camX+=((vh>=21?20:clamp(ball.x,vh-1.5,41.5-vh))-camX)*Math.min(1,dt*3);camY+=(clampCamY(ball.y)-camY)*Math.min(1,dt*2.5);}
 function netCollide(){const r=.12;for(const s of[0,1]){const gx=goalX(s),e=s?1:-1,dep=(ball.x-gx)*e;if(ball.ingoal!==s&&(dep<=0||dep>1.3))continue;
@@ -367,7 +368,9 @@ function netCollide(){const r=.12;for(const s of[0,1]){const gx=goalX(s),e=s?1:-
   else if(ball.y<GY2+.25&&ball.y>GY2){ball.y=GY2+.25;ball.vy=Math.abs(ball.vy)*.2;ball.vx*=.3;}}}}
 function edgeCall(p,dt){if(game.dead>0)return;for(const s of[0,1]){const q=seg(p.x,p.y,s);if(q.d>=6.08||q.d<.01)continue;const vin=-(p.vx*q.dx+p.vy*q.dy)/q.d;if(vin<1.1)continue;const def=teamOfSide(s);
  if(p.team!==def){if(game.poss===p.team&&rnd()<dt*.12*Math.min(2,vin/2)){for(const g of players)g.grab=null;ball.owner=null;ball.state='dead';ball.vx=ball.vy=ball.vz=0;game.dead=.8;sfx.whistle();say('ラインクロス','#'+p.num+' がエリアに侵入 → '+NAMES[def]+' ボール',1.4);game.after=()=>goalThrow(def);}return;}
- const c=ball.owner;if(c&&c.team!==p.team&&!c.gk&&dist(p,c)<1.7&&rnd()<dt*.05*Math.min(2,vin/2)){if(seg(c.x,c.y,s).d<8.6)startPK(c,'',p);else foulFree(p,c,'エリア内ディフェンス');if(!game.pk)return;say('エリア内ディフェンス','#'+p.num+' → 7mスロー',1.8);}return;}}
+ return;}}
+function contactCheck(){const car=ball.owner;if(!car||car.gk||game.dead>0||game.restart>0||game.pk||game.ft)return;const sd=defSide(1-car.team);
+ for(const p of field(1-car.team)){const d=dist(p,car);if(d<.85||p.grab===car){if(p._ct!==car){p._ct=car;const q=seg(p.x,p.y,sd).d;if(q<6.05&&rnd()<(q<5.98?.85:.3)){if(seg(car.x,car.y,sd).d<8.6){startPK(car,'',p);say('エリア内ディフェンス','#'+p.num+' 接触時にラインを踏んでいた → 7mスロー',1.9);}else foulFree(p,car,'エリア内ディフェンス');return;}}}else if(d>1.6&&p._ct===car)p._ct=null;}}
 function areaCross(p,s){const def=teamOfSide(s);
  if(p.team!==def){for(const q of players)q.grab=null;ball.owner=null;ball.state='dead';ball.vx=ball.vy=ball.vz=0;game.dead=.8;sfx.whistle();say('ラインクロス','ゴールエリアに侵入 → '+NAMES[def]+' ボール',1.3);game.after=()=>goalThrow(def);return;}
  const c=ball.owner;if(c&&c.team!==p.team&&!c.gk){pushOut(p,s,6.05);foulFree(p,c,'ラインクロス');}}
