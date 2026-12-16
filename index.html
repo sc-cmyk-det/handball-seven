@@ -349,7 +349,7 @@ function update(dt){game.t+=dt;updFx(dt);if(game.msgT>0)game.msgT-=dt;readStick(
   if(game.ft&&p===game.ctrl&&p.team!==game.ft.team){const t=ftKeep({x:p.x,y:p.y},p);p.x=t.x;p.y=t.y;}
   if(game.ftType==='throwoff'&&game.ft&&game.restart>0&&(p.team===game.ft.team||game.toBoth)&&p!==game.ft&&!p.gk){if(defSide(p.team)===0){if(p.x>19.7){p.x=19.7;if(p.vx>0)p.vx=0;}}else if(p.x<20.3){p.x=20.3;if(p.vx<0)p.vx=0;}}
   if(!p.gk&&p!==game.ft&&game.dead<=0){p.x=clamp(p.x,.15,39.85);p.y=clamp(p.y,.15,19.85);}
-  if(p.gk)pullIn(p,defSide(p.team),5.6);else if(p.z===0){if(p===game.ctrl&&game.dead<=0&&game.restart<=0&&!game.pk&&game.ft!==p){for(const s2 of[0,1])if(seg(p.x,p.y,s2).d<5.85){areaCross(p,s2);pushOut(p,s2,6.02);}}else{pushOut(p,0,6.02);pushOut(p,1,6.02);}}
+  if(p.gk)pullIn(p,defSide(p.team),5.6);else if(p.z===0){if(p===game.ctrl&&ball.owner===p&&game.dead<=0&&game.restart<=0&&!game.pk&&game.ft!==p){for(const s2 of[0,1])if(seg(p.x,p.y,s2).d<5.85){areaCross(p,s2);pushOut(p,s2,6.02);}}else{pushOut(p,0,6.02);pushOut(p,1,6.02);}}
   p.x=clamp(p.x,-1,41);p.y=clamp(p.y,-.8,20.8);if(!p.gk)p.lean*=.9;}
  for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<.55&&d>1e-4){const k=(.55-d)/2/d;const wa=ball.owner===a?.3:1,wb=ball.owner===b?.3:1;a.x-=dx*k*wa;a.y-=dy*k*wa;b.x+=dx*k*wb;b.y+=dy*k*wb;}}
  updateBall(dt);
