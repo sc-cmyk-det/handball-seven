@@ -331,7 +331,7 @@ function update(dt){game.t+=dt;updFx(dt);if(game.msgT>0)game.msgT-=dt;readStick(
  for(const p of players){const sp=(p.team===1?diff.spd:1);
   if(p.grab){const g={x:goalX(defSide(p.team)),y:10},t=p.grab,dx=g.x-t.x,dy=g.y-t.y,l=Math.hypot(dx,dy)||1;moveTo(p,{x:t.x+dx/l*.55,y:t.y+dy/l*.55},6.5,dt);continue;}
   if(p.z>0&&!p.gk&&ball.owner!==p)continue;
-  if(p===c&&game.dead<=0){const lock=(ball.owner===p&&(game.restart>0||game.ft===p))||p.z>0;if(p.z>0)continue;const base=ball.owner===p?6.1*(p.dribbling?.8:1)*(inp.sp?1.3:1):5.6*(inp.sp?1.35:1);if(!lock&&ball.state==='pass'&&ball.target===p&&Math.hypot(inp.mx,inp.my)<.2)moveTo(p,{x:ball.x,y:ball.y},RUN*.75,dt);else steer(p,lock?0:inp.mx*base,lock?0:inp.my*base,dt);}
+  if(p===c&&game.dead<=0){const lock=(ball.owner===p&&(game.restart>0||game.ft===p))||p.z>0;if(p.z>0)continue;const base=ball.owner===p?6.1*(p.dribbling?.8:1)*(inp.sp?1.3:1):5.6*(inp.sp?1.35:1);if(!lock&&ball.state==='pass'&&ball.target===p&&Math.hypot(inp.mx,inp.my)<.2)moveTo(p,{x:ball.x,y:ball.y},RUN*.75,dt);else{let tvx=lock?0:inp.mx*base,tvy=lock?0:inp.my*base;if(!p.gk){const m=.55;if(p.x<m&&tvx<0)tvx*=Math.max(0,p.x/m-.3);if(p.x>40-m&&tvx>0)tvx*=Math.max(0,(40-p.x)/m-.3);if(p.y<m&&tvy<0)tvy*=Math.max(0,p.y/m-.3);if(p.y>20-m&&tvy>0)tvy*=Math.max(0,(20-p.y)/m-.3);}steer(p,tvx,tvy,dt);}}
   else if(ball.owner===p)aiCarrier(p,dt);
   else if(p.gk){if(chase[p.team]===p)moveTo(p,ball,6,dt);else if(ball.shot&&ball.shot.gk===p&&!ball.shot.done){p.diveDelay-=dt;const gt=gkTarget(p);if(p.diveDelay<=0){const dy=p.diveY-p.y;p.vy=clamp(dy*8,-7,7);p.vx=0;p.lean=clamp(dy*.9,-1.1,1.1);if(ball.shot.tz>1.3&&p.z===0)p.vz=2.6;}else moveTo(p,gt,4,dt);}
    else{p.lean*=.9;moveTo(p,gkTarget(p),4.5,dt);}}
@@ -348,7 +348,7 @@ function update(dt){game.t+=dt;updFx(dt);if(game.msgT>0)game.msgT-=dt;readStick(
   const sp=Math.hypot(p.vx,p.vy);p.phase+=sp*dt*2.6;if(sp>.5){p.fx=p.vx/sp;p.fy=p.vy/sp;}else if(!ball.owner||ball.owner!==p){const dx=ball.x-p.x,dy=ball.y-p.y,l=Math.hypot(dx,dy)||1;p.fx=dx/l;p.fy=dy/l;}
   if(game.ft&&p===game.ctrl&&p.team!==game.ft.team){const t=ftKeep({x:p.x,y:p.y},p);p.x=t.x;p.y=t.y;}
   if(game.ftType==='throwoff'&&game.ft&&game.restart>0&&(p.team===game.ft.team||game.toBoth)&&p!==game.ft&&!p.gk){if(defSide(p.team)===0){if(p.x>19.7){p.x=19.7;if(p.vx>0)p.vx=0;}}else if(p.x<20.3){p.x=20.3;if(p.vx<0)p.vx=0;}}
-  if(!p.gk&&p!==game.ctrl&&p!==game.ft&&ball.owner!==p&&game.dead<=0){p.x=clamp(p.x,.15,39.85);p.y=clamp(p.y,.15,19.85);}
+  if(!p.gk&&p!==game.ft&&game.dead<=0){p.x=clamp(p.x,.15,39.85);p.y=clamp(p.y,.15,19.85);}
   if(p.gk)pullIn(p,defSide(p.team),5.6);else if(p.z===0){pushOut(p,0,6.02);pushOut(p,1,6.02);}
   p.x=clamp(p.x,-1,41);p.y=clamp(p.y,-.8,20.8);if(!p.gk)p.lean*=.9;}
  for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<.55&&d>1e-4){const k=(.55-d)/2/d;const wa=ball.owner===a?.3:1,wb=ball.owner===b?.3:1;a.x-=dx*k*wa;a.y-=dy*k*wa;b.x+=dx*k*wb;b.y+=dy*k*wb;}}
@@ -380,6 +380,7 @@ function updateBall(dt){if(ball.owner){const p=ball.owner,sp=Math.hypot(p.vx,p.v
   ball.x=p.x+p.fx*.45-p.fy*.12;ball.y=p.y+p.fy*.45+p.fx*.12;ball.z=.12+.85*Math.abs(Math.cos(ph*Math.PI));}
  else if(p.gk&&p.hold>.25){p.drib=0;ball.x=p.x-p.fx*.12;ball.y=p.y-p.fy*.05;ball.z=2.1+p.z;}
  else{p.drib=0;ball.x=p.x+p.fx*.35;ball.y=p.y+p.fy*.35;ball.z=(ch?2.05:1)+p.z;}
+ if(!p.gk&&game.ft!==p){ball.x=clamp(ball.x,.06,39.94);ball.y=clamp(ball.y,.06,19.94);}
  if(game.dead<=0&&game.restart<=0&&!game.pk&&game.ft!==p&&!p.gk&&p.z===0){const bo=p.dribbling&&ball.z<.3;
   const oX=p.x<0||p.x>40||(bo&&(ball.x<0||ball.x>40)),oY=p.y<0||p.y>20||(bo&&(ball.y<0||ball.y>20));if(oX||oY)carryOut(p,oX);}
  return;}
