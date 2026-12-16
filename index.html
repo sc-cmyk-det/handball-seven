@@ -80,7 +80,7 @@ let W=0,H=0,S=30,TOP=0,camX=20,camY=10,DPR=1;
 const G=9.8,GY1=8.5,GY2=11.5,GH=2;let DEPTH=0.55;
 const NAMES=['BLUE STARS','RED WOLVES'],ABBR=['BLU','RED'];
 const COL=[{shirt:'#2f7bff',dark:'#1446b8',shorts:'#0c2a6b',gk:'#16b874'},{shirt:'#e5343a',dark:'#8f1519',shorts:'#1c1c1c',gk:'#ff9a17'}];
-const NUMS=[1,3,9,10,11,7,6],SLOT={1:0,2:1,3:2,6:3,4:4,5:5};
+const NUMS=[1,3,9,10,11,7,6],PNAMES=[['タカハシ','ワタナベ','イトウ','ナカムラ','コバヤシ','カトウ','ヨシダ'],['ハンセン','ラーセン','ミュラー','ペトロフ','シルバ','ノヴァク','ベルガー']],SLOT={1:0,2:1,3:2,6:3,4:4,5:5};
 const DIFF=[{gk:.30,spd:1,steal:.10,err:1.35,think:1.35},{gk:.21,spd:1,steal:.17,err:1,think:1},{gk:.15,spd:1,steal:.26,err:.75,think:.75}];
 const opt={diff:1,len:3};let diff=DIFF[1];
 let players=[],bench=[],ball=null,game=null,state='menu',touchUI=('ontouchstart' in window)||navigator.maxTouchPoints>0;
@@ -181,7 +181,7 @@ function readStick(){let mx=0,my=0;if(keys.has('arrowleft')||keys.has('a'))mx-=1
  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}inp.mx=mx;inp.my=my;inp.sp=true;}
 
 /* ---------- entities ---------- */
-function mkPlayer(team,role){return{team,role,gk:role===0,num:NUMS[role],x:0,y:0,vx:0,vy:0,z:0,vz:0,fx:team?-1:1,fy:0,noCatch:0,stealCd:0,hold:0,think:0,phase:rnd()*6,wander:rnd()*6,lean:0,dive:0,diveDelay:0,diveY:10,grab:null,grabT:0,grabMax:9,grabCd:0,airShot:false};}
+function mkPlayer(team,role){return{team,role,gk:role===0,num:NUMS[role],name:PNAMES[team][role],x:0,y:0,vx:0,vy:0,z:0,vz:0,fx:team?-1:1,fy:0,noCatch:0,stealCd:0,hold:0,think:0,phase:rnd()*6,wander:rnd()*6,lean:0,dive:0,diveDelay:0,diveY:10,grab:null,grabT:0,grabMax:9,grabCd:0,airShot:false};}
 function newMatch(){players=[];bench=[];game=null;for(const t of[0,1])for(let r=0;r<7;r++)players.push(mkPlayer(t,r));
  ball={x:20,y:10,z:1,vx:0,vy:0,vz:0,owner:null,state:'held',lastTeam:0,target:null,tried:new Set(),shot:null};
  game={yellows:[0,0],susp:[0,0],still:0,card:'',fouls:[0,0],t:0,clock:opt.len*60,half:1,score:[0,0],shots:[0,0],saves:[0,0],steals:[0,0],restart:0,dead:0,after:null,msg:'',sub:'',msgT:0,ctrl:null,poss:0,charge:0,charging:false,first:rnd()<.5?0:1};
@@ -230,7 +230,7 @@ function bestPass(p,noise=1){let best=null,bs=-1e9;const s=atkSide(p.team),opp=p
   let sc=Math.min(open,4)+Math.min(lane,3)*1.2-d*.08-seg(q.x,q.y,s).d*.15+rnd()*1.2*noise;if(lane<.8)sc-=4;if(sc>bs){bs=sc;best=q;}}return best;}
 function pickPass(p){if(Math.hypot(inp.mx,inp.my)>.3){let best=null,bs=-1e9;for(const q of players){if(q.team!==p.team||q===p||q.gk)continue;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1;
   const cs=(dx*inp.mx+dy*inp.my)/d/Math.hypot(inp.mx,inp.my);const sc=cs*3-d*.06;if(cs>.35&&sc>bs){bs=sc;best=q;}}if(best)return best;}return bestPass(p,0);}
-function shoot(p,power,aimY){p.throwDur=p.throwAnim=.38;resetPassive();game.ft=null;const s=atkSide(p.team),gx=goalX(s),gk=gkOf(1-p.team);let ty,tz;
+function shoot(p,power,aimY){game.shooter=p;p.throwDur=p.throwAnim=.38;resetPassive();game.ft=null;const s=atkSide(p.team),gx=goalX(s),gk=gkOf(1-p.team);let ty,tz;
  if(p.team===0){ty=aimY<-.35?GY1+.3:aimY>.35?GY2-.3:(gk.y<10?GY2-.38:GY1+.38);tz=.25+power*1.85;}
  else{ty=gk.y<10?GY2-.3-rnd()*.8:GY1+.3+rnd()*.8;if(rnd()<.25)ty=10+(rnd()-.5)*2.4;tz=.3+rnd()*1.45;power=.5+rnd()*.45;}
  const dd=Math.hypot(gx-p.x,ty-p.y);let pr=0;for(const o of field(1-p.team))pr=Math.max(pr,(1.5-dist(o,p))/1.5);
@@ -266,12 +266,12 @@ function foulFree(d,c,label){for(const q of players)q.grab=null;const s=atkSide(
  if(pk7){game.fouls[d.team]++;startPK(c,card,d);return;}
  const o={x:c.x,y:c.y};pushOut(o,s,9.05);o.y=clamp(o.y,.3,19.7);c.x=o.x;c.y=o.y;c.vx=c.vy=c.z=c.vz=0;const fl=Math.hypot(gx-c.x,10-c.y)||1;c.fx=(gx-c.x)/fl;c.fy=(10-c.y)/fl;
  game.ft=c;game.ftType='free';game.charge=0;game.charging=false;for(const p of players){if(p===c||p.gk)continue;p.vx=p.vy=0;const t=ftKeep({x:p.x,y:p.y},p);p.x=t.x;p.y=t.y;}
- game.restart=card?2:1.1;if(card)game.tmo=3;game.fouls[d.team]++;say(label,card==='yellow'?'#'+d.num+' イエローカード（'+ABBR[d.team]+'）':card==='susp'?'#'+d.num+' 20秒退場（'+ABBR[d.team]+'）':NAMES[c.team]+' ボールで再開',card?2.2:1.2);sfx.whistle();game.card=card;if(card)resetPassive();}
+ game.restart=card?2:1.1;if(card)game.tmo=3;game.fouls[d.team]++;say(label,card==='yellow'?d.num+' '+d.name+' イエローカード（'+ABBR[d.team]+'）':card==='susp'?d.num+' '+d.name+' 20秒退場（'+ABBR[d.team]+'）':NAMES[c.team]+' ボールで再開',card?2.2:1.2);sfx.whistle();game.card=card;if(card)resetPassive();}
 function frontDef(o,excl){const gx=goalX(defSide(0)),od=Math.abs(gx-o.x);let b=null,bs=1e9;for(const q of field(0)){if(q===excl)continue;const d=dist(q,o),inF=Math.abs(gx-q.x)<od+.2;const sc=d+(inF?0:3.2);if(sc<bs){bs=sc;b=q;}}return b;}
 function switchCtrl(){const t=ball.owner||ball;const n=frontDef(t,game.ctrl);if(n)game.ctrl=n;}
 
 /* ---------- scoring / lines ---------- */
-function scored(t){ball.ingoal=atkSide(t);try{spawnConfetti(atkSide(t));}catch(e){}game.score[t]++;say('GOAL!!',NAMES[t],2.2);sfx.goal();game.dead=2.4;game.after=()=>throwOff(1-t);ball.state='dead';ball.owner=null;}
+function scored(t){ball.ingoal=atkSide(t);try{spawnConfetti(atkSide(t));}catch(e){}game.score[t]++;say('GOAL!!',(game.shooter&&game.shooter.team===t?game.shooter.num+' '+game.shooter.name+'（'+NAMES[t]+'）':NAMES[t]),2.2);sfx.goal();game.dead=2.4;game.after=()=>throwOff(1-t);ball.state='dead';ball.owner=null;}
 function checkLines(){if(ball.owner||game.dead>0)return;
  if(ball.x<0||ball.x>40){const s=ball.x>40?1:0,gx=goalX(s),e=s?1:-1,r=.11;const crossed=ball.px===undefined||(ball.px-gx)*e<=.001;
   let cy=ball.y,cz=ball.z;if(crossed&&ball.px!==undefined&&ball.x!==ball.px){const k=clamp((gx-ball.px)/(ball.x-ball.px),0,1);cy=ball.py+(ball.y-ball.py)*k;cz=ball.pz+(ball.z-ball.pz)*k;}
@@ -367,10 +367,10 @@ function netCollide(){const r=.12;for(const s of[0,1]){const gx=goalX(s),e=s?1:-
  else if(dep<1&&ball.z<GH){if(ball.y>GY1-.25&&ball.y<GY1){ball.y=GY1-.25;ball.vy=-Math.abs(ball.vy)*.2;ball.vx*=.3;}
   else if(ball.y<GY2+.25&&ball.y>GY2){ball.y=GY2+.25;ball.vy=Math.abs(ball.vy)*.2;ball.vx*=.3;}}}}
 function edgeCall(p,dt){if(game.dead>0)return;for(const s of[0,1]){const q=seg(p.x,p.y,s);if(q.d>=6.08||q.d<.01)continue;const vin=-(p.vx*q.dx+p.vy*q.dy)/q.d;if(vin<1.1)continue;const def=teamOfSide(s);
- if(p.team!==def){if(game.poss===p.team&&rnd()<dt*.12*Math.min(2,vin/2)){for(const g of players)g.grab=null;ball.owner=null;ball.state='dead';ball.vx=ball.vy=ball.vz=0;game.dead=.8;sfx.whistle();say('ラインクロス','#'+p.num+' がエリアに侵入 → '+NAMES[def]+' ボール',1.4);game.after=()=>goalThrow(def);}return;}
+ if(p.team!==def){if(game.poss===p.team&&rnd()<dt*.12*Math.min(2,vin/2)){for(const g of players)g.grab=null;ball.owner=null;ball.state='dead';ball.vx=ball.vy=ball.vz=0;game.dead=.8;sfx.whistle();say('ラインクロス',p.num+' '+p.name+' がエリアに侵入 → '+NAMES[def]+' ボール',1.4);game.after=()=>goalThrow(def);}return;}
  return;}}
 function contactCheck(){const car=ball.owner;if(!car||car.gk||game.dead>0||game.restart>0||game.pk||game.ft)return;const sd=defSide(1-car.team);
- for(const p of field(1-car.team)){const d=dist(p,car);if(d<.85||p.grab===car){if(p._ct!==car){p._ct=car;const q=seg(p.x,p.y,sd).d;if(q<6.05&&rnd()<(q<5.98?.85:.3)){if(seg(car.x,car.y,sd).d<8.6){startPK(car,'',p);say('エリア内ディフェンス','#'+p.num+' 接触時にラインを踏んでいた → 7mスロー',1.9);}else foulFree(p,car,'エリア内ディフェンス');return;}}}else if(d>1.6&&p._ct===car)p._ct=null;}}
+ for(const p of field(1-car.team)){const d=dist(p,car);if(d<.85||p.grab===car){if(p._ct!==car){p._ct=car;const q=seg(p.x,p.y,sd).d;if(q<6.05&&rnd()<(q<5.98?.85:.3)){if(seg(car.x,car.y,sd).d<8.6){startPK(car,'',p);say('エリア内ディフェンス',p.num+' '+p.name+' 接触時にラインを踏んでいた → 7mスロー',1.9);}else foulFree(p,car,'エリア内ディフェンス');return;}}}else if(d>1.6&&p._ct===car)p._ct=null;}}
 function areaCross(p,s){const def=teamOfSide(s);
  if(p.team!==def){for(const q of players)q.grab=null;ball.owner=null;ball.state='dead';ball.vx=ball.vy=ball.vz=0;game.dead=.8;sfx.whistle();say('ラインクロス','ゴールエリアに侵入 → '+NAMES[def]+' ボール',1.3);game.after=()=>goalThrow(def);return;}
  const c=ball.owner;if(c&&c.team!==p.team&&!c.gk){pushOut(p,s,6.05);foulFree(p,c,'ラインクロス');}}
@@ -410,7 +410,7 @@ function updateBall(dt){if(ball.owner){const p=ball.owner,sp=Math.hypot(p.vx,p.v
    if(ball.state==='loose'||p===ball.target||p.team===ball.lastTeam){give(p);return;}
    if(!ball.tried.has(p)){ball.tried.add(p);if(rnd()<(p.team===1?.45:.6)){give(p);game.steals[p.team]++;if(p.team===0)say('インターセプト!','',.9);sfx.steal();return;}}}}}
 function runClock(dt){if(!game||game.halfOver)return;if(game.tmo>0){game.tmo-=dt;return;}game.clock-=dt;
- for(const b of bench.slice()){b.out-=dt;if(b.out<=0){bench.splice(bench.indexOf(b),1);b.x=defSide(b.team)===0?18.5:21.5;b.y=.4;b.vx=b.vy=0;b.noCatch=.3;if(!game.pk){players.push(b);say('#'+b.num+' 復帰',NAMES[b.team],1);}else{b.out=.01;bench.push(b);}}}
+ for(const b of bench.slice()){b.out-=dt;if(b.out<=0){bench.splice(bench.indexOf(b),1);b.x=defSide(b.team)===0?18.5:21.5;b.y=.4;b.vx=b.vy=0;b.noCatch=.3;if(!game.pk){players.push(b);say(b.num+' '+b.name+' 復帰',NAMES[b.team],1);}else{b.out=.01;bench.push(b);}}}
  if(game.clock<=0){game.clock=0;if(game.pk)return;game.halfOver=true;endHalf();}}
 function endHalf(){game.clock=0;game.ft=null;game.restart=0;sfx.whistle();if(game.half===1){say('前半終了','',2.4);game.dead=2.6;ball.state='dead';ball.owner=null;game.after=()=>{game.half=2;game.clock=opt.len*60;game.halfOver=false;game.tmo=0;setTimeout(()=>say('後半開始','コートチェンジ',1.8),0);throwOff(1-game.first,true);};}
  else{game.dead=99;ball.state='dead';ball.owner=null;say('試合終了','',3);setTimeout(showResult,1800);}}
@@ -511,12 +511,12 @@ function drawPlayer(p){const[sx,sy,f]=P(p.x,p.y,0),s=S*f,K=KIT[p.team],base=sy-p
   ctx.strokeStyle=shirt;ctx.lineWidth=.12*s;ctx.beginPath();ctx.moveTo(shx,shy);ctx.lineTo(shx+(h[0]-shx)*.4,shy+(h[1]-shy)*.4);ctx.stroke();ctx.strokeStyle=skin;ctx.lineWidth=.1*s;ctx.beginPath();ctx.moveTo(shx+(h[0]-shx)*.35,shy+(h[1]-shy)*.35);ctx.lineTo(h[0],h[1]);ctx.stroke();ctx.fillStyle=skin;ctx.beginPath();ctx.arc(h[0],h[1],.06*s,0,7);ctx.fill();}
  if(p===game.ctrl&&ball.owner===p&&!p.gk&&!p.dribbling&&p.steps>0){const t=p.steps+'歩';ctx.font=`900 ${FS(Math.max(12,.32*s))}px "Hiragino Sans",sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';const ty2=base-2.1*s-Math.max(15,.3*s)-(game.charging?Math.max(15,.3*s)+.17*s+14:12);ctx.strokeText(t,sx,ty2);ctx.fillStyle=p.steps>=3?'#ff5050':'#fff';ctx.fillText(t,sx,ty2);}
  if(p.yellow){ctx.fillStyle='#ffd400';ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.fillRect(sx+.2*s,base-1.95*s,.14*s,.2*s);ctx.strokeRect(sx+.2*s,base-1.95*s,.14*s,.2*s);}
- if(p===game.ctrl){const ty=base-2.1*s,tw=Math.max(26,.62*s),th=Math.max(15,.3*s);ctx.fillStyle='rgba(10,14,30,.85)';ctx.beginPath();ctx.roundRect(sx-tw/2,ty-th,tw,th,4);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=1.5;ctx.stroke();
+ if(p===game.ctrl){const ty=base-2.1*s,th=Math.max(15,.3*s);ctx.font=`700 ${FS(Math.max(11,.26*s))}px Oswald,"Hiragino Sans",sans-serif`;const tw=ctx.measureText((p.gk?'GK ':p.num+' ')+p.name).width+12;ctx.fillStyle='rgba(10,14,30,.85)';ctx.beginPath();ctx.roundRect(sx-tw/2,ty-th,tw,th,4);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=1.5;ctx.stroke();
   ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(sx,ty+.22*s);ctx.lineTo(sx-.13*s,ty+.02*s);ctx.lineTo(sx+.13*s,ty+.02*s);ctx.fill();
-  ctx.font=`700 ${FS(Math.max(11,.26*s))}px Oswald`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd23f';ctx.fillText(p.gk?'GK':'#'+p.num,sx,ty-th/2+1);
+  ctx.font=`700 ${FS(Math.max(11,.26*s))}px Oswald,"Hiragino Sans",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd23f';ctx.fillText((p.gk?'GK ':p.num+' ')+p.name,sx,ty-th/2+1);
   if(game.charging){const w=1.3*s,h=.17*s,gx=sx-w/2,gy=ty-th-h-6;ctx.fillStyle='rgba(0,0,0,.65)';ctx.beginPath();ctx.roundRect(gx-3,gy-3,w+6,h+6,4);ctx.fill();const v=Math.min(1,game.charge);const pg=ctx.createLinearGradient(gx,0,gx+w,0);pg.addColorStop(0,'#5be37a');pg.addColorStop(.6,'#ffb020');pg.addColorStop(1,'#ff3b3b');ctx.fillStyle=pg;ctx.fillRect(gx,gy,w*v,h);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(gx+w*.92,gy-3,2,h+6);}}}
 function drawBench(){for(const b of bench){const[x,y,f]=P(b.x,b.y,2.2);ctx.font=`700 ${FS(Math.max(11,S*f*.3))}px Oswald`;ctx.textAlign='center';ctx.fillStyle='rgba(120,0,0,.85)';const t=Math.ceil(b.out)+'s';const w=ctx.measureText(t).width+10;ctx.fillRect(x-w/2,y-9,w,18);ctx.fillStyle='#fff';ctx.fillText(t,x,y+1);}
- if(!bench.length)return;ctx.font='700 13px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='left';let yy=56;for(const b of bench){ctx.fillStyle='rgba(120,0,0,.85)';ctx.fillRect(10,yy-10,150,20);ctx.fillStyle='#fff';ctx.fillText(ABBR[b.team]+' #'+b.num+' 退場 '+Math.ceil(b.out)+'秒',16,yy+1);yy+=23;}}
+ if(!bench.length)return;ctx.font='700 13px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='left';let yy=56;for(const b of bench){ctx.fillStyle='rgba(120,0,0,.85)';ctx.fillRect(10,yy-10,200,20);ctx.fillStyle='#fff';ctx.fillText(ABBR[b.team]+' #'+b.num+' 退場 '+Math.ceil(b.out)+'秒',16,yy+1);yy+=23;}}
 function drawFT(){const f=game.ft;if(!f||game.dead>0)return;const[x,y,k]=P(f.x,f.y,0);ctx.strokeStyle='rgba(255,210,63,.8)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(x,y,3*S*k,3*S*k*DEPTH,0,0,7);ctx.stroke();ctx.setLineDash([]);
  if(f===game.ctrl){ctx.font='700 15px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.7)';const t=game.ftType==='throwin'?'スローイン：その場からパスで再開':game.ftType==='throwoff'?'スローオフ：その場からパスで再開':'フリースロー：パスかシュートで再開';const hy2=H>W*1.1?H*.5+Math.min(W,H)*.02-H*.22:H-Math.min(W*.2,160)/2-34;ctx.strokeText(t,W/2,hy2);ctx.fillStyle='#ffd23f';ctx.fillText(t,W/2,hy2);}}
 function drawGrabArms(){for(const p of players){const gr=p.grab;if(!gr||p._s===undefined||gr._s===undefined)continue;const K=KIT[p.team],shirt=p.gk?K.gk:K.shirt,skin=SKIN[(p.role+p.team*2)%4],s=p._s,ts=gr._s;
@@ -574,8 +574,8 @@ function startPK(c,card,d){for(const q of players){q.grab=null;q.lean=0;q.z=0;q.
  for(const p of players){if(p===c||p===g)continue;const o={x:p.x,y:p.y};pushOut(o,s,9.4);o.y=clamp(o.y,.5,19.5);p.x=o.x;p.y=o.y;p.vx=p.vy=0;}
  game.pk={c,g,s,e,gx,t:0,phase:'set',ty:10,tz:1.1,charge:0,charging:false,human:c.team===0,humanGK:g.team===0,dive:0,diveDir:0,wait:.6+rnd()*1.2,res:''};
  if(g.team===0)game.ctrl=g;game.charging=false;game.charge=0;game.restart=0;if(card)game.tmo=3;
- say('7mスロー',card==='yellow'?'#'+d.num+' イエローカード（'+ABBR[d.team]+'）':card==='susp'?'#'+d.num+' 20秒退場（'+ABBR[d.team]+'）':'決定機の妨害 → '+NAMES[c.team],2);game.card=card;sfx.whistle();}
-function pkFire(p,ty,tz,power){resetPassive();const k=game.pk,gx=k.gx,gk=k.g;const sp=18+power*9,dd=Math.hypot(gx-p.x,ty-p.y),t=dd/sp,z0=2.05;
+ say('7mスロー',card==='yellow'?d.num+' '+d.name+' イエローカード（'+ABBR[d.team]+'）':card==='susp'?d.num+' '+d.name+' 20秒退場（'+ABBR[d.team]+'）':'決定機の妨害 → '+NAMES[c.team],2);game.card=card;sfx.whistle();}
+function pkFire(p,ty,tz,power){game.shooter=p;resetPassive();const k=game.pk,gx=k.gx,gk=k.g;const sp=18+power*9,dd=Math.hypot(gx-p.x,ty-p.y),t=dd/sp,z0=2.05;
  ball.owner=null;ball.x=p.x;ball.y=p.y+k.e*.25;ball.z=z0;ball.vx=(gx-ball.x)/t;ball.vy=(ty-ball.y)/t;ball.vz=(tz-z0+.5*G*t*t)/t;ball.state='shot';ball.lastTeam=p.team;ball.lastGK=!!p.gk;p.noCatch=.6;
  const on=ty>GY1+.1&&ty<GY2-.1&&tz<GH-.1&&tz>0;let saved=false;
  if(on&&!k.humanGK){const guess=rnd()<.3+opt.diff*.08;if(guess){const gd=rnd()<.5?-1:1;gk.diveDelay=.05;gk.diveY=10+gd*1.1;saved=Math.sign(ty-10)===gd&&rnd()<.7;}
@@ -660,7 +660,7 @@ function renderPK(){const k=game.pk,c=k.c,e=k.e,gx=k.gx;const it=k.phase==='set'
   const hand=Q(c.x+e*(.05+fw*.5),c.y+e*.22,1.92-fw*.3),shR=Q(c.x,c.y+e*.26,1.45);if(hand&&shR){ctx.strokeStyle=col.shirt;ctx.lineWidth=.13*s;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(shR[0],shR[1]);ctx.lineTo(hand[0],hand[1]);ctx.stroke();ctx.fillStyle='#e9c3a0';ctx.beginPath();ctx.arc(hand[0],hand[1],.06*hand[2],0,7);ctx.fill();}}}
  if(ball.owner===c){ball.x=c.x+e*.12;ball.y=c.y+e*.2;ball.z=2.02;drawB();}
  /* banner + gauge + help */
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 22px Oswald,"Hiragino Sans",sans-serif';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.6)';const bt='7m THROW · '+NAMES[c.team];ctx.strokeText(bt,W/2,H-22);ctx.fillStyle='#fff';ctx.fillText(bt,W/2,H-22);
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 22px Oswald,"Hiragino Sans",sans-serif';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.6)';const bt='7m THROW · '+c.num+' '+c.name+'（'+ABBR[c.team]+'）';ctx.strokeText(bt,W/2,H-22);ctx.fillStyle='#fff';ctx.fillText(bt,W/2,H-22);
  if(k.human&&k.phase==='aim'){const w=Math.min(260,W*.4),x0=W/2-w/2,y0=H-56;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x0-3,y0-3,w+6,18);const v=Math.min(1,k.charge);ctx.fillStyle=v>.9?'#ff3b3b':v>.55?'#ffb020':'#5be37a';ctx.fillRect(x0,y0,w*v,12);ctx.fillStyle='#fff';ctx.fillRect(x0+w*.9,y0-4,2,20);
   ctx.font='700 14px "Hiragino Sans",sans-serif';ctx.fillStyle='#ffd23f';ctx.fillText('スティックで狙い、シュート長押しで溜めて離す　残り'+Math.max(0,Math.ceil(6-k.t))+'秒',W/2,y0-16);}
  if(k.humanGK&&k.phase!=='done'){ctx.font='700 14px "Hiragino Sans",sans-serif';ctx.fillStyle='#ffd23f';ctx.fillText('左右で動いて、ボタンでセーブ（飛んだあとも左右で向きを変えられる）',W/2,H-50);}
