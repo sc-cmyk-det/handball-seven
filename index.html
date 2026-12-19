@@ -623,7 +623,11 @@ function drawBigFace(x,y,R,p,e){const skin=SKIN[(p.role+p.team*2)%4],hair=HAIR[(
  else if(e==='angry'){eyes(.08);brows(-1.6);ctx.beginPath();ctx.moveTo(mx-R*.3,my+R*.05);ctx.quadraticCurveTo(mx,my-R*.12,mx+R*.3,my+R*.05);ctx.stroke();}
  else if(e==='shock'){ctx.fillStyle='#fff';for(const k of[-1,1]){ctx.beginPath();ctx.arc(x+k*R*.35,ey,R*.17,0,7);ctx.fill();ctx.stroke();}ctx.fillStyle=dk;eyes(.07);brows(.6);ctx.beginPath();ctx.ellipse(mx,my+R*.05,R*.13,R*.18,0,0,7);ctx.fill();}
  else{eyes(.08);brows(-1.1);ctx.beginPath();ctx.ellipse(mx,my+R*.02,R*.22,R*.2,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(mx-R*.17,my-R*.12,R*.34,R*.08);}}
-function drawCut(){const c=game.cut;if(!c||c.t<=0)return;const p=c.p,a=Math.min(1,(2.1-c.t)*6,c.t*4),w=Math.min(250,W*.6),h=96,x=10-(1-a)*(w+20),y=H>W*1.1?(game.pk?92:64+Math.min(W*.42,180)/2+70):58;
+function drawCut(){const c=game.cut;if(!c||c.t<=0)return;const p=c.p,a=Math.min(1,(2.1-c.t)*6,c.t*4),w=Math.min(250,W*.6),h=96,x=10-(1-a)*(w+20);let y=H>W*1.1?(game.pk?92:64+Math.min(W*.42,180)/2+70):58;
+ if(game.msgT>0&&game.msg){const big=game.msg==='GOAL!!',fs=FS(big?Math.min(W*.16,110):Math.min(W*.08,46)),yy=H*.32;ctx.font=`700 ${fs}px Oswald,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif`;let mw=ctx.measureText(game.msg).width;
+  if(game.sub){ctx.font='700 18px "Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';mw=Math.max(mw,ctx.measureText(game.sub).width);}
+  const top=yy-fs*.85-(game.card?95:0)-8,bot=yy+(game.sub?(big?60:36)+12:fs*.25)+8;
+  if(10+w>W/2-mw/2-6&&y<bot&&y+h>top){y=bot+6;if(y+h>H-8)y=Math.max(8,top-h-6);}}
  ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,c.t*4));const K=KIT[p.team],g=ctx.createLinearGradient(x,0,x+w,0);g.addColorStop(0,p.gk?K.gk:K.shirt);g.addColorStop(1,'rgba(10,14,30,.9)');ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.stroke();
  ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.clip();drawBigFace(x+50,y+44,32,p,c.e);ctx.restore();
  ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font='700 17px Oswald,"Hiragino Sans",sans-serif';ctx.fillText(p.num+' '+p.name,x+100,y+34);ctx.fillStyle='#ffd23f';ctx.font='900 15px "Hiragino Sans",sans-serif';ctx.fillText(c.cap,x+100,y+62);ctx.restore();}
