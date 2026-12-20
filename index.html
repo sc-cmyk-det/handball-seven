@@ -382,7 +382,7 @@ function aiCarrier(p,dt){const s=atkSide(p.team),gx=goalX(s);
  if(p.hold>(.9+rnd()*1.5)*diff.think*(p.team===1?TR.think:1)){const q=bestPass(p);if(q)doPass(p,q);}}
 function update(dt){game.t+=dt;updFx(dt);if(game.cut)game.cut.t-=dt;if(game.goalT>0){game.goalT-=dt;for(const p of players)if(p.team===game.lastGoal&&p.z===0&&!p.gk&&rnd()<dt*1.4)p.vz=2.4;}for(const p of players)if(p.cardT>0)p.cardT-=dt;if(game.msgT>0)game.msgT-=dt;readStick();
  if(game.pk){pkUpdate(dt);inp.pass=inp.sw=inp.shootUp=inp.jump=false;return;}
- for(const p of players){p.noCatch=Math.max(0,p.noCatch-dt);if(p.throwAnim>0)p.throwAnim=Math.max(0,p.throwAnim-dt);p.stealCd=Math.max(0,p.stealCd-dt);if(ball.owner===p)p.hold+=dt;}
+ for(const p of players){p.noCatch=Math.max(0,p.noCatch-dt);if(p.throwAnim>0)p.throwAnim=Math.max(0,p.throwAnim-dt);if(p.lean!==0&&!game.pk&&!(p.gk&&ball.shot)){p.lean*=Math.max(0,1-dt*5);if(Math.abs(p.lean)<.03)p.lean=0;}p.stealCd=Math.max(0,p.stealCd-dt);if(ball.owner===p)p.hold+=dt;}
  if(game.dead>0){game.dead-=dt;if(game.dead<=0){game.dead=0;const f=game.after;game.after=null;try{f&&f();}catch(e){console.error(e);showErr(e);try{throwOff(game.poss===1?1:0);}catch(_){}}}}
  else if(game.restart>0){game.restart-=dt;if(game.restart<=0&&game.ftType==='throwoff'&&game.ft){sfx.whistle();say('ピッ！','スローオフ',.8);}}
  runClock(dt);
@@ -586,7 +586,7 @@ function drawFace(p,s,dir){const e=exprOf(p),lw=Math.max(1,.022*s),ex=dir*.075*s
  ctx.beginPath();ctx.arc(ex,ey,.018*s,0,7);ctx.fill();
  if(e==='effort'){brow(-.6);ctx.beginPath();ctx.ellipse(mx,my,.022*s,.015*s,0,0,7);ctx.fill();return;}
  ctx.beginPath();ctx.moveTo(mx-dir*.03*s,my);ctx.lineTo(mx+dir*.02*s,my);ctx.stroke();}
-function gkDef(g){const own=defSide(g.team),gx=goalX(own),o=ball.owner;if(o&&o.team===g.team)return false;if(ball.shot||ball.state==='shot')return true;if(!o&&ball.lastTeam===g.team&&ball.state==='pass')return false;return Math.abs(ball.x-gx)<22;}
+function gkDef(g){const own=defSide(g.team),gx=goalX(own),o=ball.owner;if(o&&o.team===g.team)return false;if(ball.state==='dead'||game.dead>0||(game.ft&&game.ft.team===g.team))return false;if(ball.shot||ball.state==='shot')return true;if(!o&&ball.lastTeam===g.team)return false;return Math.hypot(ball.x-gx,ball.y-10)<13.5;}
 function drawPlayer(p){const[sx,sy,f]=P(p.x,p.y,0),s=S*f,K=KIT[p.team],base=sy-p.z*s,gk=p.gk,skin=SKIN[(p.role+p.team*2)%4],hair=HAIR[(p.role*3+p.team)%7];
  const gr=p.grab,hb=p._hb;let vl=p.lean;if(gr){const d0=P(gr.x,gr.y,0)[0]-sx;vl+=(d0>=0?1:-1)*.22+Math.sin(game.t*22)*.02;}if(hb){const d0=P(hb.x,hb.y,0)[0]-sx;vl+=(d0>=0?-1:1)*.15+Math.sin(game.t*28)*.04;}if(p.throwAnim>0){const u=1-p.throwAnim/p.throwDur;vl+=(p.fx>=0?1:-1)*(u<.35?-.12*u/.35:.28*Math.sin((u-.35)/.65*Math.PI));}p._vl=vl;p._s=s;p._sx=sx;p._base=base;
  ctx.globalAlpha=Math.max(.35,1-p.z*.45);ctx.drawImage(shC,sx-.5*s,sy-.17*s,s,.34*s);ctx.globalAlpha=1;
