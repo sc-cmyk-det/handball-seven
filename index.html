@@ -586,6 +586,7 @@ function drawFace(p,s,dir){const e=exprOf(p),lw=Math.max(1,.022*s),ex=dir*.075*s
  ctx.beginPath();ctx.arc(ex,ey,.018*s,0,7);ctx.fill();
  if(e==='effort'){brow(-.6);ctx.beginPath();ctx.ellipse(mx,my,.022*s,.015*s,0,0,7);ctx.fill();return;}
  ctx.beginPath();ctx.moveTo(mx-dir*.03*s,my);ctx.lineTo(mx+dir*.02*s,my);ctx.stroke();}
+function gkDef(g){const own=defSide(g.team),gx=goalX(own),o=ball.owner;if(o&&o.team===g.team)return false;if(ball.shot||ball.state==='shot')return true;if(!o&&ball.lastTeam===g.team&&ball.state==='pass')return false;return Math.abs(ball.x-gx)<22;}
 function drawPlayer(p){const[sx,sy,f]=P(p.x,p.y,0),s=S*f,K=KIT[p.team],base=sy-p.z*s,gk=p.gk,skin=SKIN[(p.role+p.team*2)%4],hair=HAIR[(p.role*3+p.team)%7];
  const gr=p.grab,hb=p._hb;let vl=p.lean;if(gr){const d0=P(gr.x,gr.y,0)[0]-sx;vl+=(d0>=0?1:-1)*.22+Math.sin(game.t*22)*.02;}if(hb){const d0=P(hb.x,hb.y,0)[0]-sx;vl+=(d0>=0?-1:1)*.15+Math.sin(game.t*28)*.04;}if(p.throwAnim>0){const u=1-p.throwAnim/p.throwDur;vl+=(p.fx>=0?1:-1)*(u<.35?-.12*u/.35:.28*Math.sin((u-.35)/.65*Math.PI));}p._vl=vl;p._s=s;p._sx=sx;p._base=base;
  ctx.globalAlpha=Math.max(.35,1-p.z*.45);ctx.drawImage(shC,sx-.5*s,sy-.17*s,s,.34*s);ctx.globalAlpha=1;
@@ -597,13 +598,14 @@ function drawPlayer(p){const[sx,sy,f]=P(p.x,p.y,0),s=S*f,K=KIT[p.team],base=sy-p
   const hx=sx+k*.06*s,kx=hx+(sw*.2+lift*.12)*s*dir,ky=hipY+(.42-lift*.12)*s,ax=hx+(sw*.3-lift*.06)*s*dir,ay=base-(.05+lift*.2)*s;
   limb(hx,hipY,kx,ky,ax,ay,.15*s,back?'#c9a27f':skin,back?'#c9a27f':skin);ctx.strokeStyle=K.sock;ctx.lineWidth=.12*s;ctx.beginPath();ctx.moveTo(kx+(ax-kx)*.45,ky+(ay-ky)*.45);ctx.lineTo(ax,ay);ctx.stroke();
   ctx.fillStyle=back?'#1a1a1a':'#2b2b2b';ctx.beginPath();ctx.ellipse(ax+dir*.05*s,ay+.02*s,.11*s,.05*s,0,0,7);ctx.fill();ctx.fillStyle=K.trim;ctx.fillRect(ax-.04*s+dir*.02*s,ay-.005*s,.08*s,.02*s);};
- const up=(gk&&p.lean!==0)||(game.charging&&p===game.ctrl)||!!p.grab||(p.z>.15&&ball.owner!==p);
+ const gkD=gk&&p.lean===0&&!p.grab&&ball.owner!==p&&gkDef(p),up=(gk&&p.lean!==0)||(game.charging&&p===game.ctrl)||!!p.grab||(p.z>.15&&ball.owner!==p);
  const aw=-Math.sin(ph)*run;
  const tu=p.throwAnim>0?1-p.throwAnim/p.throwDur:-1,gkUp=false;
  const arm=(k,back)=>{if(gr)return;const shx=k*.21*s,shy=-.64*s;let ex,ey,hx,hy;
   if(k===dir&&(tu>=0||gkUp)){const e2=tu>=0?tu*tu*(3-2*tu):0,a=tu>=0?-.75+e2*2.95:-.45,L1=.3*s,L2=.3*s;ex=shx+Math.sin(a)*L1*dir;ey=shy-Math.cos(a)*L1;hx=ex+Math.sin(a+(tu>=0?.25:0)*dir)*L2*dir;hy=ey-Math.cos(a+(tu>=0?.25:0))*L2;
    ctx.strokeStyle=shirt;ctx.lineWidth=.13*s;ctx.beginPath();ctx.moveTo(shx,shy);ctx.lineTo(shx+(ex-shx)*.55,shy+(ey-shy)*.55);ctx.stroke();ctx.strokeStyle=skin;ctx.lineWidth=.1*s;ctx.beginPath();ctx.moveTo(shx+(ex-shx)*.5,shy+(ey-shy)*.5);ctx.lineTo(ex,ey);ctx.lineTo(hx,hy);ctx.stroke();ctx.fillStyle=skin;ctx.beginPath();ctx.arc(hx,hy,(.055)*s,0,7);ctx.fill();return;}
-  if(up){ex=shx+k*.12*s;ey=shy-.3*s;hx=shx+k*.16*s;hy=shy-.62*s;}else{const a=aw*k;ex=shx+a*.18*s*dir;ey=shy+.3*s;hx=ex+a*.22*s*dir+.02*s*dir;hy=ey+.27*s-Math.abs(a)*.08*s;}
+  if(gkD&&!up){const w=Math.sin(game.t*5+k)*.015*s;ex=shx+k*.25*s;ey=shy-.1*s+w;hx=shx+k*.36*s;hy=shy-.42*s+w;}
+  else if(up){ex=shx+k*.12*s;ey=shy-.3*s;hx=shx+k*.16*s;hy=shy-.62*s;}else{const a=aw*k;ex=shx+a*.18*s*dir;ey=shy+.3*s;hx=ex+a*.22*s*dir+.02*s*dir;hy=ey+.27*s-Math.abs(a)*.08*s;}
   ctx.strokeStyle=back?K.dark:shirt;ctx.lineWidth=.13*s;ctx.beginPath();ctx.moveTo(shx,shy);ctx.lineTo(shx+(ex-shx)*.55,shy+(ey-shy)*.55);ctx.stroke();
   ctx.strokeStyle=back?'#c9a27f':skin;ctx.lineWidth=.1*s;ctx.beginPath();ctx.moveTo(shx+(ex-shx)*.5,shy+(ey-shy)*.5);ctx.lineTo(ex,ey);ctx.lineTo(hx,hy);ctx.stroke();
   ctx.fillStyle=back?'#c9a27f':skin;ctx.beginPath();ctx.arc(hx,hy,(.055)*s,0,7);ctx.fill();};
